@@ -1,5 +1,6 @@
 """BladePath: desktop window for the 5-axis blade toolpath engine. Run: UYGULAMA/.venv/bin/python YOL/app.py
 All data is stored in mm; the window shows and edits in inch (default) or mm."""
+import html
 import json, os, re, sys
 import numpy as np
 import pyvista as pv
@@ -42,7 +43,7 @@ class OpenDialog(W.QDialog):
 
 class App(W.QMainWindow):
     def __init__(s, part='K1'):
-        super().__init__(); s.setWindowTitle('BladePath 0.5.3'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
+        super().__init__(); s.setWindowTitle('BladePath 0.5.4'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
         b = s.addToolBar('main'); b.setMovable(False); s.part = W.QComboBox(); s.part.addItems(sorted(f[:-10] for f in os.listdir(os.path.join(ROOT, 'ORTAK', 'plan')) if f.endswith('.plan.json'))); s.part.setSizeAdjustPolicy(W.QComboBox.AdjustToContents); s.part.setMinimumWidth(130); s.unit = W.QComboBox(); s.unit.addItems(['inch', 'mm']); s.mach = W.QComboBox(); [s.mach.addItem(v, k) for k, v in MACH.items()]
         s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana')
         s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Show recognised faces'); s.col.toggled.connect(lambda *_: s.load())
@@ -80,7 +81,7 @@ class App(W.QMainWindow):
         l = [q for q in s.log.decode('utf8', 'ignore').splitlines() if q.startswith('{')]; r = json.loads(l[-1]) if l else {}; n, s.new = s.new, None
         if c == 0 and r.get('ok'):
             s.part.blockSignals(True); s.part.addItem(n) if s.part.findText(n) < 0 else None; s.part.setCurrentText(n); s.part.blockSignals(False); s.col.setChecked(True); s.load(); s.statusBar().showMessage('%s opened: %d blades, recognition %d%% sure. The path is NOT calculated yet: check the colours, then press Generate toolpath.' % (n, r['blades'], round(100*r['confidence']))); return
-        t = r.get('refused') or 'The program stopped with an error. Last line: '+(s.log.decode('utf8', 'ignore').strip().splitlines() or ['none'])[-1][:300]; s.statusBar().showMessage('Part not opened: '+t); s.last = t
+        t = r.get('refused') or 'The program stopped with an error. Last line: '+(s.log.decode('utf8', 'ignore').strip().splitlines() or ['none'])[-1][:300]; s.statusBar().showMessage('Part not opened: '+t); s.last = t; s.chk.setText('<b style="color:#b3261e">The new part was not opened.</b> The screen still shows the old part, %s.<br>%s' % (s.part.currentText(), html.escape(t)))
         if QtGui.QGuiApplication.platformName() != 'offscreen': W.QMessageBox.warning(s, 'Part not opened', t)
 
     def table(s, h):

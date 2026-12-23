@@ -172,11 +172,15 @@ def okun(P, G, o, h, dil, Rd, z0, z1):
     return D
 
 
+HUCRE = 1.5e8                                          # most grid cells (4 bytes each)
+
+
 class Alan:
     """Bir dilimin (360/S) ızgarası. pay: kutunun parçanın dışına taşması."""
     def __init__(s, ag, S, h=.15, pay=10.):
         V = ag.V; R = np.hypot(V[:, 0], V[:, 1]).max(); s.Rd, s.z0, s.z1 = R, V[:, 2].min(), V[:, 2].max(); Rk = R+pay; a = np.pi/S
         x0 = -h*2 if S >= 2 else -Rk; y = Rk*np.sin(min(a, np.pi/2)) if S >= 2 else Rk
+        kutu = (Rk-x0)*2*y*(s.z1-s.z0+pay); h = max(h, round((kutu/HUCRE)**(1/3), 3)); x0 = -h*2 if S >= 2 else -Rk      # large wheel: coarser grid instead of running out of memory
         s.o = np.array([x0, -y-2*h, s.z0-3*h]); u = np.array([Rk+2*h, y+2*h, s.z1+pay]); n = np.ceil((u-s.o)/h).astype(int)+1
         s.h, s.S = h, S; s.G = _izgara(s.o, h, *[int(q) for q in n], *ag.p); X, Y, Z = np.meshgrid(*[s.o[i]+np.arange(s.G.shape[i])*h for i in range(3)], indexing='ij', sparse=True); dis = (s.G < 0) & ((X*X+Y*Y > (R+1e-6)**2) | (Z < s.z0-1e-6) | (Z > s.z1+1e-6)); s.G[dis] *= -1; s.p = (s.G, s.o, h, S, s.Rd, s.z0, s.z1)
 

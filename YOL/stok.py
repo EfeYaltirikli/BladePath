@@ -33,12 +33,18 @@ def _gez(P, A, pr, G, o, h, S, sil, ince):
     return say
 
 
+HUCRE = 4e8                                            # most stock cells (1 byte each); a large wheel gets coarser cells
+
+
 class Stok:
     """Bütün parça. İşlem sürerken yalnız ilk kopyanın kestiği boşaltılır (komşu kanallar dolu kalır); işlem bitince öteki kopyalar da işlenir."""
     def __init__(s, al, profil, S, h=.25):
         from matplotlib.path import Path
-        s.S, s.h = S, h; R = max(p[0] for p in profil); s.o = np.array([-R, -R, min(p[1] for p in profil)]); n = [int(2*R/h)+2]*2+[int((max(p[1] for p in profil)-s.o[2])/h)+2]; X, Y, Z = np.meshgrid(*[s.o[i]+np.arange(n[i])*h for i in range(3)], indexing='ij')
-        g = Path(np.array(profil)).contains_points(np.c_[np.hypot(X, Y).ravel(), Z.ravel()]); i = np.flatnonzero(g); g[i[al(np.c_[X.ravel()[i], Y.ravel()[i], Z.ravel()[i]]) <= 0]] = False; s.G = g.reshape(X.shape).astype(np.uint8); s.is_ = []       # yalnız kalkacak malzeme
+        R = max(p[0] for p in profil); z0, z1 = min(p[1] for p in profil), max(p[1] for p in profil); h = max(h, round((4*R*R*(z1-z0)/HUCRE)**(1/3), 3)); s.S, s.h = S, h; s.o = np.array([-R, -R, z0]); n = [int(2*R/h)+2]*2+[int((z1-z0)/h)+2]
+        X, Y = np.meshgrid(*[s.o[i]+np.arange(n[i])*h for i in (0, 1)], indexing='ij'); X, Y = X.ravel(), Y.ravel(); r = np.hypot(X, Y); yol = Path(np.array(profil)); s.G = np.zeros(n, np.uint8); s.is_ = []       # yalnız kalkacak malzeme; kat kat, bellek taşmasın
+        for k in range(n[2]):
+            z = z0+k*h; g = yol.contains_points(np.c_[r, 0*r+z]); i = np.flatnonzero(g)
+            if len(i): g[i[al(np.c_[X[i], Y[i], 0*i+z]) <= 0]] = False; s.G[:, :, k] = g.reshape(n[:2])
 
     def islem_bitti(s):
         for U, A, pr in s.is_:

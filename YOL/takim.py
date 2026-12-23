@@ -9,7 +9,7 @@ HAIMER = {3: (10., None, 9, 9, 'A63.147.03.1'), 4: (10., None, 9, 15, None), 5: 
 
 def sap_sec(D, buyuk):
     """takım çapına göre sap = tutucu deliği. Ø6'ya kadar Ø6 sap (karbür kataloglarında alışılmış), üstünde bir büyük boy"""
-    return next(q for q in HAIMER if q >= max(6., D, buyuk)-1e-9)
+    return next((q for q in HAIMER if q >= max(6., D, buyuk)-1e-9), max(HAIMER))
 
 
 def tutucu_profili(sap):
@@ -22,7 +22,9 @@ class Takim:
         s.ad, s.tip, s.D, s.L = t['id'], t['tip'], float(t['D']), float(t['L_serbest']); s.kn = float(t.get('koniklik') or 0); s.R = s.D/2 if s.tip in ('kure', 'konik_kure') else float(t['R']); s.z = t.get('z')
         Rt, R, a = s.D/2, s.R, np.radians(s.kn); n = max(16, int(np.ceil((np.pi/2)/(2*np.arccos(1-.001/max(R, .002)))))); u = np.linspace(0, np.pi/2-a, n+1); R2 = R/np.cos((u[1]-u[0])/2)    # dıştan yaklaşan yay
         p = [(0., 0.)]+[(max(0., R-R2*np.cos(q)), Rt-R+R2*np.sin(q)) for q in u]; h0, r0 = p[-1]
-        r1 = r0+(s.L-h0)*np.tan(a); p.append((s.L, r1)); rs = max(sap/2, r1); hs = s.L+(rs-r1)/np.tan(np.radians(15)) if rs > r1 else s.L
+        boy = s.L                                                             # kanat boyu: tutucu bundan yukarıda kalır
+        if a > 0 and r0+(s.L-h0)*np.tan(a) > sap/2+1e-9 and r0 < sap/2: s.L = h0+(sap/2-r0)/np.tan(a)      # uzun kanat: koni sap çapına varınca biter, düz sapla sürer
+        r1 = r0+(s.L-h0)*np.tan(a); p.append((s.L, r1)); rs = max(sap/2, r1); hs = max(boy, s.L+(rs-r1)/np.tan(np.radians(15)) if rs > r1+1e-9 else s.L)
         cikma = max(cikma, hs+3); s.cikma = cikma; p += [(hs, rs)] if rs > r1 else []; p += [(cikma, rs)]+[(cikma+h, r) for h, r in tutucu]
         s.prof = np.array(p); s.kure = s.tip != 'bull'
         h1 = R if s.tip != 'bull' else h0; s.gov, s.govk = s._gov(h1, .15), s._gov(h1, .22)      # küreli takımda gövde, küre merkezinden başlar
