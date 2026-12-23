@@ -1,0 +1,4 @@
+__pycache__/
+UYGULAMA/.venv/
+UYGULAMA/.venv_step/
+selftest_report.txt

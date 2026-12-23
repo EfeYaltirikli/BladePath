@@ -1,0 +1,32 @@
+[
+ {
+  "no": 30,
+  "op": "kanat_finis",
+  "tool": "T3",
+  "length_mm": 1134,
+  "rough_mm": 0.2,
+  "rough_percent": 0.01,
+  "kinks": 0,
+  "tool_swings": 0,
+  "breaks": 1,
+  "worst_turn_side": 2.7,
+  "worst_kink": 6.6,
+  "bands": [],
+  "reaches_mm": 1.25,
+  "clean_down_to_mm": 1.25,
+  "blade_height_mm": 9.0
+ },
+ {
+  "no": 60,
+  "op": "kok_gobek_finis",
+  "tool": "T4",
+  "length_mm": 1351,
+  "rough_mm": 18.2,
+  "rough_percent": 1.35,
+  "kinks": 275,
+  "tool_swings": 0,
+  "breaks": 0,
+  "worst_turn_side": 7.2,
+  "worst_kink": 76.3
+ }
+]

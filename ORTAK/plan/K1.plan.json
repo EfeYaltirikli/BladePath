@@ -1,0 +1,290 @@
+{
+ "surum": 1,
+ "parca": "K1",
+ "malzeme": "Ti64",
+ "tezgah": "liechti_gomill600",
+ "hedef_Ra": 1.6,
+ "olcu": {
+  "dis_cap": 66.0,
+  "boy": 26.5,
+  "delik_cap": 6.0,
+  "kanat_sayisi": 6,
+  "ara_kanat_sayisi": 6,
+  "kanat_yuksekligi_max": 14.837,
+  "kanat_yuksekligi_min": 4.343,
+  "kanal_min": 3.973,
+  "kanal_min_dip": 4.013,
+  "kanal_min_uc": 6.597,
+  "kanat_kalinligi_min": 0.826,
+  "kanat_kalinligi_ort": 1.277,
+  "kok_radyusu": 0.703,
+  "kanat_r_min": 7.089,
+  "sarim_derece": 95.297,
+  "aile": "radyal",
+  "alan_kanat": 5971.481,
+  "alan_gobek": 2607.706,
+  "alan_dolgu": 991.868,
+  "alan_kenar": 216.306,
+  "kanal_hacmi": 30518.82
+ },
+ "stok": {
+  "tip": "on_tornalanmis",
+  "aciklama": "Dış profil, uç yüzeyi ve delik önceden tornalanır."
+ },
+ "baglama": {
+  "tip": "merkez_civata",
+  "aciklama": "Merkez delikten cıvata ile plakaya, konum pimi ile (P17). İşlem boyunca tek bağlama.",
+  "kaynak": [
+   "P17"
+  ]
+ },
+ "takimlar": [
+  {
+   "id": "T3",
+   "tip": "konik_kure",
+   "D": 3,
+   "R": 1.5,
+   "koniklik": 3.0,
+   "L_serbest": 19.7,
+   "z": 4
+  },
+  {
+   "id": "T4",
+   "tip": "konik_kure",
+   "D": 1.2,
+   "R": 0.6,
+   "koniklik": 5.0,
+   "L_serbest": 19.7,
+   "z": 2
+  }
+ ],
+ "islemler": [
+  {
+   "no": 10,
+   "tip": "paket",
+   "hedef": [
+    "kanal"
+   ],
+   "takim": "T3",
+   "sinif": "kaba",
+   "yontem": "sarmal",
+   "eksen": "5_eszamanli",
+   "vc": 57.9,
+   "fz": 0.018,
+   "n": 6149,
+   "vf": 443,
+   "ap": 0.45,
+   "ae": 1.2,
+   "paso": 1,
+   "kalan_pay": 1.016,
+   "egim": {
+    "lead": 15,
+    "tilt": 0
+   },
+   "sure_dk": 20.8,
+   "gerekce": "One ball nose opens the channel: level by level from the outside, 1-3 loops per level around the blade.",
+   "kaynak": [],
+   "kalan_pay_kok": null,
+   "kalan_pay_dip": 0.5
+  },
+  {
+   "no": 20,
+   "tip": "kanat_yari_finis",
+   "hedef": [
+    "kanat",
+    "ara_kanat",
+    "kanat_kenari"
+   ],
+   "takim": "T3",
+   "sinif": "yari_finis",
+   "yontem": "sarmal",
+   "eksen": "5_eszamanli",
+   "vc": 57.9,
+   "fz": 0.018,
+   "n": 6149,
+   "vf": 443,
+   "ap": 0.382,
+   "ae": 0.9,
+   "paso": 1,
+   "kalan_pay": 0.1,
+   "egim": {
+    "lead": 15,
+    "tilt": 0
+   },
+   "sure_dk": 20.8,
+   "gerekce": "Kanatta 0.1 mm eşit pay bırakır; finişte yük sabit kalır.",
+   "kaynak": [
+    "EM02",
+    "HE01",
+    "P01",
+    "P07"
+   ]
+  },
+  {
+   "no": 30,
+   "tip": "kanat_finis",
+   "hedef": [
+    "kanat",
+    "ara_kanat"
+   ],
+   "takim": "T3",
+   "sinif": "finis",
+   "yontem": "sarmal",
+   "eksen": "5_eszamanli",
+   "vc": 65.0,
+   "fz": 0.035,
+   "n": 6897,
+   "vf": 966,
+   "ap": 0.1,
+   "ae": 0.275,
+   "paso": 1,
+   "kalan_pay": 0.0,
+   "egim": {
+    "lead": 15,
+    "tilt": 0
+   },
+   "sure_dk": 70.6,
+   "gerekce": "Konik gövde ince uçtan daha rijittir. Yan adım, 6.3 µm tepe yüksekliğine göre hesaplandı.",
+   "kaynak": [
+    "HE01",
+    "MI05",
+    "P01",
+    "P05"
+   ]
+  },
+  {
+   "no": 40,
+   "tip": "gobek_yari_finis",
+   "hedef": [
+    "gobek"
+   ],
+   "takim": "T3",
+   "sinif": "yari_finis",
+   "yontem": "sarmal",
+   "eksen": "5_eszamanli",
+   "vc": 57.9,
+   "fz": 0.018,
+   "n": 6149,
+   "vf": 443,
+   "ap": 0.382,
+   "ae": 0.673,
+   "paso": 1,
+   "kalan_pay": 0.1,
+   "egim": {
+    "lead": 15,
+    "tilt": 0
+   },
+   "sure_dk": 8.7,
+   "gerekce": "Tabandaki kaba payı 0.1 mm kalana kadar alınır.",
+   "kaynak": [
+    "EM02",
+    "HE01",
+    "P07"
+   ]
+  },
+  {
+   "no": 50,
+   "tip": "dolgu_yari_finis",
+   "hedef": [
+    "kok_dolgu"
+   ],
+   "takim": "T4",
+   "sinif": "yari_finis",
+   "yontem": "sarmal",
+   "eksen": "5_eszamanli",
+   "vc": 58.0,
+   "fz": 0.006,
+   "n": 15372,
+   "vf": 221,
+   "ap": 0.127,
+   "ae": 0.3,
+   "paso": 2,
+   "kalan_pay": 0.1,
+   "egim": {
+    "lead": 15,
+    "tilt": 0
+   },
+   "sure_dk": 53.8,
+   "gerekce": "Kökte kaba takımın giremediği malzeme 3 pasoda alınır; bu yapılmazsa son finiş takımı aşırı yüklenir.",
+   "kaynak": [
+    "EM02",
+    "HE01",
+    "P07"
+   ]
+  },
+  {
+   "no": 60,
+   "tip": "kok_gobek_finis",
+   "hedef": [
+    "kok_dolgu",
+    "gobek"
+   ],
+   "takim": "T4",
+   "sinif": "finis",
+   "yontem": "sarmal",
+   "eksen": "5_eszamanli",
+   "vc": 50.0,
+   "fz": 0.006,
+   "n": 13263,
+   "vf": 159,
+   "ap": 0.1,
+   "ae": 0.174,
+   "paso": 1,
+   "kalan_pay": 0.0,
+   "egim": {
+    "lead": 15,
+    "tilt": 0
+   },
+   "sure_dk": 40.6,
+   "gerekce": "Kök radyüsü 0.70 mm; küre yarıçapı bundan büyük olamaz. Kök en son işlenir.",
+   "kaynak": [
+    "HE01",
+    "MI05",
+    "P01"
+   ],
+   "bindirme": 2
+  },
+  {
+   "no": 70,
+   "tip": "dis_cap",
+   "hedef": [
+    "dis_cap"
+   ],
+   "takim": "T3",
+   "sinif": "finis",
+   "yontem": "yanak",
+   "eksen": "5_eszamanli",
+   "vc": 70.0,
+   "fz": 0.025,
+   "n": 4456,
+   "vf": 446,
+   "ap": 1.25,
+   "ae": 0.4,
+   "paso": 1,
+   "kalan_pay": 0.0,
+   "egim": {
+    "lead": 3,
+    "tilt": 0
+   },
+   "sure_dk": 12.1,
+   "gerekce": "Dis cap 5 eksende yan agizla bitirilir (Efe; secilebilir).",
+   "kaynak": [
+    "P08",
+    "P11",
+    "SE01",
+    "SE03"
+   ]
+  }
+ ],
+ "uyari": [
+  "Süreler yalnız kesme süresidir; boş hareket ve takım değişimi yoktur.",
+  "Kesme değerleri yayımlanmış kaynaktandır, tezgâhta denenmemiştir."
+ ],
+ "uretici": "kural",
+ "torna_payi": 1.016,
+ "dis_cap_bitirme": "5eksen",
+ "boy_ekli": 1,
+ "surec": "tek_takim",
+ "uc_payi": "left",
+ "kanal_en_dar": 3.973
+}

@@ -1,0 +1,195 @@
+[
+  {
+    "id": "makino_d300",
+    "oneri_sirasi": 1,
+    "ad": "Makino D300",
+    "uretici": "Makino",
+    "kinematik": "tabla-tabla (trunnion: A ekseni tablayı yatırır, C ekseni tablayı döndürür); iş mili sabit, X/Y/Z iş milinde",
+    "eksenler": [
+      {"ad": "X", "min": 0, "max": 300, "unit": "mm", "hiz_max": 60000, "hiz_unit": "mm/min", "hiz_turu": "hızlı ilerleme (X,Y,Z aynı)"},
+      {"ad": "Y", "min": 0, "max": 500, "unit": "mm", "hiz_max": 60000, "hiz_unit": "mm/min", "hiz_turu": "hızlı ilerleme"},
+      {"ad": "Z", "min": 0, "max": 350, "unit": "mm", "hiz_max": 60000, "hiz_unit": "mm/min", "hiz_turu": "hızlı ilerleme"},
+      {"ad": "A", "min": -120, "max": 120, "unit": "deg", "hiz_max": 45000, "hiz_unit": "deg/min", "hiz_turu": "hızlı ilerleme (=125 dev/dk)"},
+      {"ad": "C", "min": null, "max": null, "unit": "deg", "hiz_max": 54000, "hiz_unit": "deg/min", "hiz_turu": "hızlı ilerleme (=150 dev/dk)", "sinirsiz": true, "not": "360 derece sürekli dönüş"}
+    ],
+    "mil_devir_max": 30000,
+    "mil_secenekleri": [
+      {"devir": 15000, "tutucu": "BT40 (BBT40, HSK-A63 ops.)", "durum": "standart"},
+      {"devir": 20000, "tutucu": "HSK-A63", "durum": "opsiyon"},
+      {"devir": 30000, "tutucu": "HSK-F63", "durum": "opsiyon"}
+    ],
+    "guc_kW": [
+      {"mil": "15000 dev/dk (std)", "kW": 22, "ed": "%25 ED"},
+      {"mil": "15000 dev/dk (std)", "kW": 18.5, "ed": "10 dk"},
+      {"mil": "15000 dev/dk (std)", "kW": 15, "ed": "30 dk"},
+      {"mil": "15000 dev/dk (std)", "kW": 11, "ed": "sürekli"},
+      {"mil": "20000 dev/dk (ops.)", "kW": 15, "ed": "30 dk"},
+      {"mil": "20000 dev/dk (ops.)", "kW": 11, "ed": "sürekli"},
+      {"mil": "30000 dev/dk (ops.)", "kW": 17, "ed": "30 dk"},
+      {"mil": "30000 dev/dk (ops.)", "kW": 13, "ed": "sürekli"}
+    ],
+    "tork_Nm": [
+      {"mil": "15000 dev/dk (std)", "Nm": 120, "ed": "%10 ED"},
+      {"mil": "15000 dev/dk (std)", "Nm": 99, "ed": "%15 ED"},
+      {"mil": "15000 dev/dk (std)", "Nm": 77, "ed": "%25 ED"},
+      {"mil": "15000 dev/dk (std)", "Nm": 42, "ed": "sürekli"},
+      {"mil": "20000 ve 30000 dev/dk (ops.)", "Nm": null, "ed": "broşürde yok"}
+    ],
+    "tutucu": "BT40 standart; HSK-A63 (15000 ve 20000 mil); HSK-F63 (30000 mil). Takım deposu 40 (ops. 60/124), en büyük takım Ø70 (komşu boşluklu) / Ø100, en uzun 250 mm, en ağır 8 kg",
+    "masa": {"tip": "T-oluklu daire tabla", "cap_mm": 300, "max_is_parcasi": "450 x 270 mm (sınırlı), tabla ayrıca Ø300", "yuk_kg": 120, "yuk_not": "standart 120 kg; 300 mm tabla opsiyonunda 200 kg yazıyor"},
+    "kontrol": "Makino Professional 6 (özellik listesinde: High Speed Smooth TCP, Tilted working plane indexing, 3 boyutlu takım telafisi; standart mı opsiyon mu belirsiz)",
+    "dogruluk": null,
+    "kaynak_url": "https://www.headland.com.au/static/1924b0d7fc64d762b1b0fa3c9d72ab4e/Brochure_D_series.pdf",
+    "kaynak_durumu": "FULL TEXT READ (Makino broşürü M447Ef 1802/1, Headland bayisinin sitesindeki kopya)",
+    "notlar": "Aynı broşürde Ti-6Al-4V üçlü ara kanatlı (triple splitter) impeller örneği var: Ø196 x 90 mm, 6 takım, 4 sa 22 dk (D300). Doğruluk/konumlama değeri broşürde yok. Mil tork değerleri yalnız 15000 dev/dk mili için verilmiş."
+  },
+  {
+    "id": "hermle_c22",
+    "oneri_sirasi": 2,
+    "ad": "Hermle C 22",
+    "uretici": "Maschinenfabrik Berthold Hermle AG",
+    "kinematik": "tabla-tabla (A ekseni tabla yatırır, C ekseni döndürür; 'U-şekilli' döner-yatar tabla); iş mili X/Y/Z hareketli (portal yapı)",
+    "eksenler": [
+      {"ad": "X", "min": 0, "max": 450, "unit": "mm", "hiz_max": 30, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (dinamik pakette 50)"},
+      {"ad": "Y", "min": 0, "max": 600, "unit": "mm", "hiz_max": 30, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (dinamik pakette 50)"},
+      {"ad": "Z", "min": 0, "max": 330, "unit": "mm", "hiz_max": 30, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (dinamik pakette 50)"},
+      {"ad": "A", "min": -135, "max": 135, "unit": "deg", "hiz_max": 25, "hiz_unit": "dev/dk", "hiz_turu": "tek taraf sürüş; tork tabla tandem sürüşte 55"},
+      {"ad": "C", "min": null, "max": null, "unit": "deg", "hiz_max": 40, "hiz_unit": "dev/dk", "hiz_turu": "sonsuz dişli (worm) tabla 40; tork tabla 80", "not": "dönme aralığı broşürde yazılı değil"}
+    ],
+    "mil_devir_max": 42000,
+    "mil_secenekleri": [
+      {"devir": 15000, "tutucu": "SK40", "durum": "seçenek"},
+      {"devir": 18000, "tutucu": "HSK-A63 / HSK-A50", "durum": "seçenek"},
+      {"devir": 30000, "tutucu": "HSK-A50", "durum": "seçenek"},
+      {"devir": 42000, "tutucu": "HSK-E40", "durum": "seçenek"}
+    ],
+    "guc_kW": [
+      {"mil": "15000 dev/dk SK40", "kW": 31, "ed": "%20 ED"},
+      {"mil": "18000 dev/dk HSK-A63/A50", "kW": 31, "ed": "%20 ED"},
+      {"mil": "30000 dev/dk HSK-A50", "kW": 37, "ed": "%20 ED"},
+      {"mil": "42000 dev/dk HSK-E40", "kW": 35, "ed": "%20 ED"}
+    ],
+    "tork_Nm": [
+      {"mil": "15000 dev/dk SK40", "Nm": 98, "ed": "%20 ED"},
+      {"mil": "18000 dev/dk HSK-A63/A50", "Nm": 98, "ed": "%20 ED"},
+      {"mil": "30000 dev/dk HSK-A50", "Nm": 32, "ed": "%20 ED"},
+      {"mil": "42000 dev/dk HSK-E40", "Nm": 17.5, "ed": "%20 ED"}
+    ],
+    "tutucu": "SK40, HSK-A63, HSK-A50, HSK-E40 (mile göre)",
+    "masa": {"tip": "NC döner-yatar tabla, sonsuz dişli (worm) veya tork motorlu", "cap_mm": 320, "max_is_parcasi": "tabla plakası çarpışma çapı Ø620 mm (broşürde)", "yuk_kg": 300, "yuk_not": "worm tabla 300 kg; tork tabla 150 kg; sabit sıkma tablası 600 x 630 mm, 750 kg"},
+    "kontrol": "Heidenhain iTNC 530 HSCI / TNC 640 veya Siemens S 840 D sl (broşür: Siemens'te 5 eksen dönüşümü, 3 boyutlu takım telafisi, spline ve Kinematic Opt dahil)",
+    "dogruluk": null,
+    "kaynak_url": "https://www.aichi-sangyo.co.jp/pdf/machine/201611_Hermle_C22_EN.pdf",
+    "kaynak_durumu": "FULL TEXT READ (Hermle C 22 broşürü, Kasım 2016, Aichi Sangyo bayi sitesindeki kopya; güncel sürüm değerleri farklı olabilir)",
+    "notlar": "Küçük parça sınıfı için en uygun boyut. Uygulama örneklerinde '80 Nm / 25 kW' yazıyor, teknik sayfa 98 Nm / 31 kW (%20 ED) veriyor: farklı ED olabilir, teknik sayfa esas alındı. Doğruluk değeri broşürde sayı olarak yok ('en yüksek doğruluk' gibi sözel ifade var)."
+  },
+  {
+    "id": "dmg_dmu50_3rd",
+    "oneri_sirasi": 3,
+    "ad": "DMG MORI DMU 50 (3. nesil)",
+    "uretici": "DMG MORI",
+    "kinematik": "tabla-tabla (döner-yatar tabla: B ekseni yatırır, C ekseni döndürür); iş mili X/Y/Z hareketli",
+    "eksenler": [
+      {"ad": "X", "min": 0, "max": 650, "unit": "mm", "hiz_max": 42, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (X/Y/Z)"},
+      {"ad": "Y", "min": 0, "max": 520, "unit": "mm", "hiz_max": 42, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme"},
+      {"ad": "Z", "min": 0, "max": 475, "unit": "mm", "hiz_max": 42, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme"},
+      {"ad": "B", "min": -35, "max": 110, "unit": "deg", "hiz_max": 30, "hiz_unit": "dev/dk", "hiz_turu": "Heidenhain/Siemens kontrolde 30"},
+      {"ad": "C", "min": null, "max": null, "unit": "deg", "hiz_max": 30, "hiz_unit": "dev/dk", "hiz_turu": "Heidenhain/Siemens kontrolde 30", "not": "broşür: C ekseni 360 derece"}
+    ],
+    "mil_devir_max": 20000,
+    "mil_secenekleri": [
+      {"devir": 15000, "tutucu": "SK40 / HSK-A63", "durum": "standart (21 kW, 111 Nm)"},
+      {"devir": 15000, "tutucu": "SK40 / HSK-A63", "durum": "opsiyon (46 kW, 200 Nm)"},
+      {"devir": 20000, "tutucu": "SK40 / HSK-A63", "durum": "opsiyon (35 kW, 130 Nm)"}
+    ],
+    "guc_kW": [
+      {"mil": "15000 dev/dk std", "kW": 21, "ed": "%40 ED"},
+      {"mil": "15000 dev/dk std", "kW": 16, "ed": "%100 ED"},
+      {"mil": "15000 dev/dk ops.", "kW": 46, "ed": "%40 ED"},
+      {"mil": "15000 dev/dk ops.", "kW": 30, "ed": "%100 ED"},
+      {"mil": "20000 dev/dk ops.", "kW": 35, "ed": "%40 ED"},
+      {"mil": "20000 dev/dk ops.", "kW": 25, "ed": "%100 ED"}
+    ],
+    "tork_Nm": [
+      {"mil": "15000 dev/dk std", "Nm": 111, "ed": "%40 ED"},
+      {"mil": "15000 dev/dk std", "Nm": 85, "ed": "%100 ED"},
+      {"mil": "15000 dev/dk ops.", "Nm": 200, "ed": "%40 ED"},
+      {"mil": "15000 dev/dk ops.", "Nm": 130, "ed": "%100 ED"},
+      {"mil": "20000 dev/dk ops.", "Nm": 130, "ed": "%40 ED"},
+      {"mil": "20000 dev/dk ops.", "Nm": 86, "ed": "%100 ED"}
+    ],
+    "tutucu": "SK40 veya HSK-A63. Takım deposu 30/60/120, en büyük takım Ø80 (komşu boşluklu) / Ø130, en uzun 300 mm, en ağır 8 kg",
+    "masa": {"tip": "döner-yatar tabla", "cap_mm": null, "max_is_parcasi": "kıskaç alanı Ø630 x 500 mm", "yuk_kg": 300, "yuk_not": "5 eksen eş zamanlı işlemede 300 kg'a kadar"},
+    "kontrol": "Siemens 840D solutionline (CELOS, ERGOline 21.5\") / Heidenhain TNC 640 / Fanuc MAPPS IVS (kısıtlı seçenek)",
+    "dogruluk": null,
+    "kaynak_url": "https://www.sumipol.com/wp-content/uploads/2019/11/DMU50-3rdGen-ENUK.pdf",
+    "kaynak_durumu": "FULL TEXT READ (DMG MORI DMU 50 3rd Generation broşürü P20191034_0120_EN, Sumipol bayi sitesindeki kopya)",
+    "notlar": "Doğrusal cetvel her eksende var, soğutmalı vida somunu/kızak/yatak (broşür); sayısal doğruluk değeri yok. En yüksek torklu opsiyon (200 Nm) Ti ve Inconel kaba işleme için en güçlü seçenek. B ekseni dar (-35/+110): derin kanallı parçada takım erişimi parça yerleşimine bağlı."
+  },
+  {
+    "id": "hermle_c32",
+    "oneri_sirasi": 4,
+    "ad": "Hermle C 32 (ek referans)",
+    "uretici": "Maschinenfabrik Berthold Hermle AG",
+    "kinematik": "tabla-tabla (A yatırma + C döndürme), büyük sınıf",
+    "eksenler": [
+      {"ad": "X", "min": 0, "max": 650, "unit": "mm", "hiz_max": 45, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (dinamik pakette 60)"},
+      {"ad": "Y", "min": 0, "max": 650, "unit": "mm", "hiz_max": 45, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (dinamik pakette 60)"},
+      {"ad": "Z", "min": 0, "max": 500, "unit": "mm", "hiz_max": 40, "hiz_unit": "m/min", "hiz_turu": "hızlı ilerleme (dinamik pakette 60)"},
+      {"ad": "A", "min": -130, "max": 130, "unit": "deg", "hiz_max": 25, "hiz_unit": "dev/dk", "hiz_turu": "worm ve tork tabla; tork tabla tandem sürüşte Ø320 için 55"},
+      {"ad": "C", "min": null, "max": null, "unit": "deg", "hiz_max": 65, "hiz_unit": "dev/dk", "hiz_turu": "Ø650 tork tabla 65; worm 30; Ø320 tork 80, worm 40", "not": "aralık broşürde yazılı değil"}
+    ],
+    "mil_devir_max": 42000,
+    "mil_secenekleri": [
+      {"devir": 10000, "tutucu": "SK40 / HSK-A63", "durum": "29 kW, 200 Nm (%20 ED)"},
+      {"devir": 15000, "tutucu": "SK40", "durum": "20 kW, 180 Nm (%20 ED)"},
+      {"devir": 18000, "tutucu": "HSK-A63", "durum": "20 kW, 180 Nm (%20 ED)"},
+      {"devir": 25000, "tutucu": "HSK-A63", "durum": "31 kW, 98 Nm (%20 ED)"},
+      {"devir": 42000, "tutucu": "HSK-E40", "durum": "35 kW, 17.5 Nm (%20 ED)"}
+    ],
+    "guc_kW": [
+      {"mil": "10000 dev/dk", "kW": 29, "ed": "%20 ED"},
+      {"mil": "15000/18000 dev/dk", "kW": 20, "ed": "%20 ED"},
+      {"mil": "25000 dev/dk", "kW": 31, "ed": "%20 ED"},
+      {"mil": "42000 dev/dk", "kW": 35, "ed": "%20 ED"}
+    ],
+    "tork_Nm": [
+      {"mil": "10000 dev/dk", "Nm": 200, "ed": "%20 ED"},
+      {"mil": "15000/18000 dev/dk", "Nm": 180, "ed": "%20 ED"},
+      {"mil": "25000 dev/dk", "Nm": 98, "ed": "%20 ED"},
+      {"mil": "42000 dev/dk", "Nm": 17.5, "ed": "%20 ED"}
+    ],
+    "tutucu": "SK40, HSK-A63, HSK-E40",
+    "masa": {"tip": "NC döner-yatar tabla (worm veya tork)", "cap_mm": 650, "max_is_parcasi": "Ø650 x 540 mm kıskaç alanı", "yuk_kg": 600, "yuk_not": "Ø650 tablada 600 kg; tork tabla tandem sürüşte 1000 kg; Ø320 tabla worm 300, tork 200 kg"},
+    "kontrol": "Heidenhain iTNC 530 / TNC 640 veya Siemens S 840 D sl",
+    "dogruluk": null,
+    "kaynak_url": "https://www.aichi-sangyo.co.jp/pdf/machine/201611_Hermle_C32_EN.pdf",
+    "kaynak_durumu": "FULL TEXT READ (Hermle C 32 broşürü, Kasım 2016, Aichi Sangyo bayi sitesi)",
+    "notlar": "Ti ve Inconel kaba işleme için en yüksek tork (200 Nm) bu sınıfta. 60-120 mm parça için fazla büyük, ama tork karşılaştırması için tutuldu."
+  },
+  {
+    "id": "starrag_nb151",
+    "oneri_sirasi": 5,
+    "ad": "Starrag NB 151 (blisk/impeller'e özel; yalnız kısmi veri)",
+    "uretici": "Starrag",
+    "kinematik": "karışık: iş parçası A (döner) ekseninde, eğik B ekseni takımı takım ucu etrafında döndürür; 'swivel tabla'ya göre telafi hareketleri yaklaşık 5 kat kısa' (Starrag NB serisi için, MMS makalesi)",
+    "eksenler": [
+      {"ad": "X", "min": null, "max": null, "unit": "mm", "hiz_max": null, "hiz_unit": null},
+      {"ad": "Y", "min": null, "max": null, "unit": "mm", "hiz_max": null, "hiz_unit": null},
+      {"ad": "Z", "min": null, "max": null, "unit": "mm", "hiz_max": null, "hiz_unit": null},
+      {"ad": "A", "min": null, "max": null, "unit": "deg", "hiz_max": null, "hiz_unit": null, "not": "'son derece kompakt A ekseni'"},
+      {"ad": "B", "min": null, "max": null, "unit": "deg", "hiz_max": null, "hiz_unit": null, "not": "'geniş 280 derece B ekseni açısı' (2019 makalesi)"}
+    ],
+    "mil_devir_max": 18000,
+    "mil_secenekleri": [{"devir": 18000, "tutucu": "HSK-T100", "durum": "Starrag NB 151 sayfası"}],
+    "guc_kW": null,
+    "tork_Nm": null,
+    "tutucu": "HSK-T100 (Starrag sayfası). Arama özetinde HSK-A63 ve 28 kW/181 Nm, A 200 dev/dk, B 60 dev/dk, B -240/+60 görüldü; teknik tablo açılamadı, bu sayılar DOĞRULANMADI (SNIPPET ONLY)",
+    "masa": {"tip": "A ekseni üzerinde bağlama", "cap_mm": null, "max_is_parcasi": "en çok Ø600 mm, 290 mm boy, 300 kg (Starrag 2019 makalesi)", "yuk_kg": 300, "yuk_not": null},
+    "kontrol": null,
+    "dogruluk": null,
+    "kaynak_url": "https://star-digital.starrag.com/p/issues/issue-01-2019/manufacturing-blisk-rotors-1096.html",
+    "kaynak_durumu": "FULL TEXT READ (2019 makalesi) + starrag.com NB 151 sayfası (teknik tablo yok); broşür sayfaları görsel olduğu için okunamadı",
+    "notlar": "60-120 mm parça için gereğinden büyük; yalnız blisk'e özel kinematik fikir için eklendi. Başlangıçta aday değil."
+  }
+]
