@@ -42,7 +42,7 @@ class OpenDialog(W.QDialog):
 
 class App(W.QMainWindow):
     def __init__(s, part='K1'):
-        super().__init__(); s.setWindowTitle('BladePath 0.5.1'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
+        super().__init__(); s.setWindowTitle('BladePath 0.5.2'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
         b = s.addToolBar('main'); b.setMovable(False); s.part = W.QComboBox(); s.part.addItems(sorted(f[:-10] for f in os.listdir(os.path.join(ROOT, 'ORTAK', 'plan')) if f.endswith('.plan.json'))); s.part.setSizeAdjustPolicy(W.QComboBox.AdjustToContents); s.part.setMinimumWidth(130); s.unit = W.QComboBox(); s.unit.addItems(['inch', 'mm']); s.mach = W.QComboBox(); [s.mach.addItem(v, k) for k, v in MACH.items()]
         s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana')
         s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Show recognised faces'); s.col.toggled.connect(lambda *_: s.load())
@@ -79,7 +79,7 @@ class App(W.QMainWindow):
     def opened(s, c):
         l = [q for q in s.log.decode('utf8', 'ignore').splitlines() if q.startswith('{')]; r = json.loads(l[-1]) if l else {}; n, s.new = s.new, None
         if c == 0 and r.get('ok'):
-            s.part.blockSignals(True); s.part.addItem(n) if s.part.findText(n) < 0 else None; s.part.setCurrentText(n); s.part.blockSignals(False); s.col.setChecked(True); s.load(); s.statusBar().showMessage('%s opened: %d blades, recognition %d%% sure. Check the colours, then press Generate toolpath.' % (n, r['blades'], round(100*r['confidence']))); return
+            s.part.blockSignals(True); s.part.addItem(n) if s.part.findText(n) < 0 else None; s.part.setCurrentText(n); s.part.blockSignals(False); s.col.setChecked(True); s.load(); s.statusBar().showMessage('%s opened: %d blades, recognition %d%% sure. The path is NOT calculated yet: check the colours, then press Generate toolpath.' % (n, r['blades'], round(100*r['confidence']))); return
         t = r.get('refused') or 'The program stopped with an error. Last line: '+(s.log.decode('utf8', 'ignore').strip().splitlines() or ['none'])[-1][:300]; s.statusBar().showMessage('Part not opened: '+t); s.last = t
         if QtGui.QGuiApplication.platformName() != 'offscreen': W.QMessageBox.warning(s, 'Part not opened', t)
 
@@ -277,9 +277,12 @@ class App(W.QMainWindow):
     def run(s, a, what, then=None):
         if s.proc: return
         s.proc = QtCore.QProcess(s); s.proc.setWorkingDirectory(ROOT); s.proc.setProcessChannelMode(QtCore.QProcess.MergedChannels); s.log = b''; [q.setEnabled(False) for q in (*s.bt, s.op, s.part)]; s.statusBar().showMessage(what+'…')
-        def out(): s.log += bytes(s.proc.readAll()); l = s.log.decode('utf8', 'ignore').strip().splitlines(); s.statusBar().showMessage(what+' · '+(l[-1][:130] if l else ''))
+        t0 = QtCore.QElapsedTimer(); t0.start(); s.clock = QtCore.QTimer(s)
+        def tick(): q = t0.elapsed()//1000; l = s.log[-4000:].decode('utf8', 'ignore').strip().splitlines(); s.statusBar().showMessage('%s · %d:%02d · %s' % (what, q//60, q % 60, l[-1][:130] if l else 'starting'))
+        s.clock.timeout.connect(tick); s.clock.start(1000)
+        def out(): s.log += bytes(s.proc.readAll()); tick()
         def end(c, _):
-            s.proc = None; [q.setEnabled(True) for q in (*s.bt[:2], s.op, s.part)]
+            s.clock.stop(); s.proc = None; [q.setEnabled(True) for q in (*s.bt[:2], s.op, s.part)]
             if s.new: s.show_(); return s.opened(c)
             if then and c == 0: return s.run(then, 'Reading the G-code back' if 'gkod' in then[0] else 'Measuring tool angles')
             s.load(); s.statusBar().showMessage((what+(' finished. Files are in '+os.path.join('YOL', 'cikti') if 'G-code' in what and c == 0 else ' finished.' if c == 0 else ' FAILED. Do not use the G-code files.' if 'G-code' in what else ' stopped with a problem, see the safety check.')))

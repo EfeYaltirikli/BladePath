@@ -41,9 +41,14 @@ def pattern(ag, V, S):
 
 
 def build(step, name, mat, machine, stock=1.016):
-    say = lambda t: print(t, flush=True); say('Reading and orienting the STEP file'); r = subprocess.run([paths.python(True), os.path.join(paths.YOL, 'import_step.py'), os.path.abspath(step), name], capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=paths.YOL); l = [q for q in r.stdout.splitlines() if q.startswith('{')]; i = json.loads(l[-1]) if l else {}
+    say = lambda t: print(t, flush=True); r = subprocess.Popen([paths.python(True), os.path.join(paths.YOL, 'import_step.py'), os.path.abspath(step), name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', cwd=paths.YOL); i, tail = {}, ['no message']
+    for q in r.stdout:
+        if q.startswith('@ '): say(q[2:].strip())
+        elif q.startswith('{'): i = json.loads(q)
+        elif q.strip(): tail.append(q.strip())
+    r.wait()
     if 'error' in i: raise Refused(i['error'])
-    if r.returncode or not i.get('ok'): raise RuntimeError('STEP import stopped: '+(r.stderr.strip().splitlines() or ['no message'])[-1][:300])
+    if r.returncode or not i.get('ok'): raise RuntimeError('STEP import stopped: '+tail[-1][:300])
     import olcum, planla, bilgi
     import alan, heal, label; f = os.path.join(paths.DATA, name+'.ag.npz'); a = dict(np.load(f)); cleaned = False
     if not heal.usable(alan.Ag(a['V'], a['F'], a['Y'], a['etiket'])):
