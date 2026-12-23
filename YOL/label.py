@@ -23,8 +23,10 @@ def label(V, F, Y, n, K, concave, k=24, ang=180):
     rev = np.percentile(abs(nt), 90, axis=1) < .06                                    # surface of revolution (or a piece of one)
     T = (np.arange(ang)+.5)*2*np.pi/ang; c, s = np.cos(T), np.sin(T)
 
-    def turn(q):                                                                     # share of solid on the full circle through q
-        rr = np.hypot(q[..., 0], q[..., 1]); a = np.arctan2(q[..., 1], q[..., 0])[..., None]+T; X = np.stack([rr[..., None]*np.cos(a), rr[..., None]*np.sin(a), np.broadcast_to(q[..., 2:3], a.shape)], -1); return (ag.yakin(X.reshape(-1, 3))[0].reshape(a.shape) < 0).mean(-1)
+    def turn(q):                                                                     # share of solid on the full circle through q; circles closer than 0.0025 R are the same one
+        e = .0025*R; g = np.round(np.stack([np.hypot(q[..., 0], q[..., 1]), q[..., 2]], -1).reshape(-1, 2)/e).astype(np.int64); u, t = np.unique(g, axis=0, return_inverse=True); o = np.empty(len(u))
+        for a in range(0, len(u), 4000): m = u[a:a+4000]*e; X = np.stack([m[:, :1]*c, m[:, :1]*s, np.repeat(m[:, 1:], ang, 1)], -1); o[a:a+4000] = (ag.yakin(X.reshape(-1, 3))[0].reshape(-1, ang) < 0).mean(1)
+        return o[t.ravel()].reshape(q.shape[:-1])
     up, dn = turn(P+N*d), turn(P-N*d); part = lambda q: (q > .004) & (q < .985)
     hub = rev & ((dn > .985).mean(1) > .5) & (part(up).mean(1) > .04); env = (part(dn) & (up <= .004)).mean(1) > .5; body = ((dn > .985) & ~part(up)).mean(1) > .5
     # blades: connected groups of the faces that are not turned surfaces; small groups (holes, slots, lettering) belong to the body
@@ -52,7 +54,7 @@ def label(V, F, Y, n, K, concave, k=24, ang=180):
     H = P[hub].reshape(-1, 3); t = np.isin(Y, np.flatnonzero(hub)); A = V[F[t]]; w = np.linalg.norm(np.cross(A[:, 1]-A[:, 0], A[:, 2]-A[:, 0]), axis=1); j = rng.choice(len(A), 40000, p=w/w.sum()); u, v = rng.random((2, 40000)); q = u+v > 1; u[q], v[q] = 1-u[q], 1-v[q]; H = A[j, 0]+u[:, None]*(A[j, 1]-A[j, 0])+v[:, None]*(A[j, 2]-A[j, 0]); hr = cKDTree(np.c_[np.hypot(H[:, 0], H[:, 1]), H[:, 2]])
     m = np.stack([r, P[..., 2]], -1); h, jj = hr.query(m.reshape(-1, 2)); h = h.reshape(r.shape); span = (m-hr.data[jj].reshape(m.shape))/np.maximum(h, 1e-9)[..., None]; hb = np.percentile(h[blade], 99); al = nr*span[..., 0]+nz*span[..., 1]
     # through-thickness: from a blade side the opposite side is close, from an edge or tip it is far
-    z = np.linspace(.002, .16, 60)*R; I = np.flatnonzero(blade); X = P[I][:, :, None]-N[I][:, :, None]*z[None, None, :, None]; D = ag.yakin(X.reshape(-1, 3))[0].reshape(X.shape[:3]); out = D > 0; th = np.full(P.shape[:2], .16*R); th[I] = np.where(out.any(-1), z[out.argmax(-1)], .16*R); big = area > .25*area[blade].max(); t0 = np.median(th[blade & big])
+    z = np.linspace(.002, .16, 60)*R; I = np.flatnonzero(blade); out = np.concatenate([ag.yakin((P[q][:, :, None]-N[q][:, :, None]*z[None, None, :, None]).reshape(-1, 3))[0].reshape(-1, k, len(z)) > 0 for q in np.array_split(I, len(I)//200+1)]); th = np.full(P.shape[:2], .16*R); th[I] = np.where(out.any(-1), z[out.argmax(-1)], .16*R); big = area > .25*area[blade].max(); t0 = np.median(th[blade & big])
     rad = 1/np.maximum(concave, 1e-9)
     for i in I:
         hi = np.percentile(h[i], 97)
