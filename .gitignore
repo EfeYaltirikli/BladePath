@@ -3,3 +3,5 @@ build/
 dist/
 *.spec
 selftest_report.txt
+YOL/veri/islem/
+YOL/veri/cikma/
