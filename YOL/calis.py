@@ -91,7 +91,7 @@ class Is:
         elif olmaz(a) <= hed: b = a
         while b-a > 1.: c = (a+b)/2; a, b = (a, c) if olmaz(c) <= hed else (c, b)
         if not hazir: os.makedirs(os.path.dirname(y), exist_ok=True); json.dump(dict(b=float(b)), open(y, 'w'))
-        enk = float(np.ceil(b)); c = float(t.get('cikma') or np.ceil(b*1.1)); T = takim.Takim(dict(t, cikma=c)); f = T.esneme(); s.cikma[t['id']] = dict(en_kisa=enk, kullanilan=c, sehim_um_10N=round(f*1e4, 1)); s.log('takim', t['id'], 'cikma en kisa %.0f, kullanilan %.0f mm, 10 N yan kuvvette sehim %.1f um' % (enk, c, f*1e4), '' if c >= enk else 'UYARI: en kisadan az, tutucu carpabilir'); return T
+        enk = float(np.ceil(b)); c = float(t.get('cikma') or np.ceil(b*1.1)); T = takim.Takim(dict(t, cikma=c)); f = T.esneme(); s.cikma[t['id']] = dict(en_kisa=enk, kullanilan=c, sehim_um_10N=round(f*1e4, 1)); s.log('Tool', t['id'], 'shortest safe stick-out %.0f mm, used %.0f mm, bends %.1f um at 10 N' % (enk, c, f*1e4), '' if c >= enk else 'WARNING: shorter than the safe length, the holder may hit'); return T
 
     def ek(s, t, pay):
         a = (t, round(pay, 4), json.dumps(s.k.bolge))
@@ -472,6 +472,7 @@ class Is:
 
 
 def calistir(ad, nolar=None, cik=None, plan=None):
+    print('Preparing the part, the grid and the tools', flush=True)
     plan = plan or json.load(open(os.path.join(K, '..', 'ORTAK', 'plan', ad+'.plan.json'))); S = plan['olcu']['kanat_sayisi']; s = Is(ad, plan, S); P = []; isl = []
     yeni = [int(q) for q in os.environ.get('YOL_YENI', '').split(',') if q]; kod = '' if yeni else hashlib.sha256(b''.join(open(os.path.join(K, q+'.py'), 'rb').read() for q in ('alan', 'calis', 'eksen', 'kanal', 'stok', 'takim', 'tur', 'uzat', 'yol', 'zones'))).hexdigest()      # program değişince eski sonuç kullanılmaz (YOL_YENI yalnız geliştirme: sayılan işlemler yeniden)
     zincir = ozet(s.imza, kod) if kod else ozet(s.imza); ob = os.path.join(K, 'veri', 'islem'); os.makedirs(ob, exist_ok=True); kul = []
@@ -481,7 +482,7 @@ def calistir(ad, nolar=None, cik=None, plan=None):
         if os.path.exists(f) and i['no'] not in yeni:
             d = np.load(f, allow_pickle=False); s.malz.G = d['G']; s.rapor[i['no']] = json.loads(str(d['rapor'])); s.devir = {int(a): v for a, v in json.loads(str(d['devir'])).items()}; y = tuple(d[q] for q in 'UAFT') if 'U' in d else None; s.log(i['no'], i['tip'], 'önbellekten')
         else:
-            y = s.islem(i); np.savez_compressed(f+'.tmp.npz', G=s.malz.G, rapor=json.dumps(s.rapor.get(i['no'], {}), ensure_ascii=False), devir=json.dumps(getattr(s, 'devir', {})), **(dict(zip('UAFT', y)) if y else {})); os.replace(f+'.tmp.npz', f)
+            s.log('Operation %d of %d (item %d, tool %s)' % (plan['islemler'].index(i)+1, len(plan['islemler']), i['no'], i['takim'])); y = s.islem(i); np.savez_compressed(f+'.tmp.npz', G=s.malz.G, rapor=json.dumps(s.rapor.get(i['no'], {}), ensure_ascii=False), devir=json.dumps(getattr(s, 'devir', {})), **(dict(zip('UAFT', y)) if y else {})); os.replace(f+'.tmp.npz', f)
         if y is None: continue
         P.append(y+(np.full(len(y[0]), i['no'], np.int32),)); isl.append(dict(no=i['no'], tip=i['tip'], takim=i['takim'], n=i['n'], pay=round(min(i['kalan_pay'], i.get('kalan_pay_dip', .5), s.kesen_pay(y, s.tk[i['takim']])), 3) if i['tip'] in ('paket', 'kenar_ac') else i['kalan_pay'], pay_kanat=i['kalan_pay'], sinif=i['sinif'], yontem=i.get('yontem')))
     eski = sorted((q for q in (os.path.join(ob, x) for x in os.listdir(ob)) if q not in kul), key=os.path.getmtime)

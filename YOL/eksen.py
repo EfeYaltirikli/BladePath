@@ -23,6 +23,7 @@ class Baglama:
     """dönel yasak hacimler: (r,z) çokgenlerine işaretli uzaklık ızgarası"""
     def __init__(s, cok, h=.25, Rm=130., z0=-130., z1=190.):
         from matplotlib.path import Path
+        q = np.vstack([np.asarray(c, float) for c in cok]); Rm = max(Rm, q[:, 0].max()+60.); z0 = min(z0, q[:, 1].min()-30.); z1 = max(z1, q[:, 1].max()+60.)      # ızgara dışındaki nokta kenardaki değeri okur: engelin çevresinde pay kalmalı (büyük çark)
         r = np.arange(0, Rm+h, h); z = np.arange(z0, z1+h, h); A, B = np.meshgrid(r, z, indexing='ij'); P = np.c_[A.ravel(), B.ravel()]; D = np.full(len(P), 1e3)
         for c in cok:
             c = np.asarray(c, float); d = np.full(len(P), 1e3)
@@ -158,18 +159,26 @@ def _icm(E, Y, sec, sh, lam, tek):
 
 
 @njit(parallel=True, cache=True)
-def kesin(C, D, gov, uc, R, pay, ag, B, ust, zarf):
-    """ızgarasız, KESİN uzaklıkla: [gövde boşluğu, kesici uç boşluğu, bağlama boşluğu (1,05 düşülmüş)]"""
-    T, lo, hi, n, yn, kn, vn = ag; b, br, bz, bh = B; N = len(C); E = np.empty((N, 3))
+def kesin(C, D, gov, uc, R, pay, ag, B, ust, zarf, A):
+    """KESİN uzaklıkla: [gövde boşluğu, kesici uç boşluğu, bağlama boşluğu (1,05 düşülmüş)]. Izgara yalnız 'ust' sınırından kesinlikle uzak küreleri atlar (hız); sonuç aynıdır"""
+    G, o, h, dil, Rd, gz0, gz1 = A; guv = 1.75*h+.05; T, lo, hi, n, yn, kn, vn = ag; b, br, bz, bh = B; N = len(C); E = np.empty((N, 3))
     for q in prange((N+63)//64):
-        yg = np.empty(128, np.int64); dy = np.empty(128); p = np.empty(3)
+        yg = np.empty(128, np.int64); dy = np.empty(128); p = np.empty(3); vb = np.empty(len(gov))
         for i in range(q*64, min(N, q*64+64)):
             e = 1e9; f = 1e9; u = 1e9; dx, dy_, dz = D[i, 0], D[i, 1], D[i, 2]
+            k0 = -1; v0 = 1e30
             for j in range(len(gov)):
-                t = gov[j, 0]-R; p[0] = C[i, 0]+t*dx; p[1] = C[i, 1]+t*dy_; p[2] = C[i, 2]+t*dz; r = gov[j, 1]+pay[int(gov[j, 2])]
-                u_ = _yakin(p, T, lo, hi, n, yn, kn, vn, (r+ust)**2, yg, dy)[0]
+                t = gov[j, 0]-R; x, y, z = C[i, 0]+t*dx, C[i, 1]+t*dy_, C[i, 2]+t*dz; f = min(f, bag1(x, y, z, b, br, bz, bh)-gov[j, 1]-1.05); vb[j] = oku1(x, y, z, G, o, h, dil, Rd, gz0, gz1)-gov[j, 1]-pay[int(gov[j, 2])]
+                if vb[j] < v0: v0 = vb[j]; k0 = j
+            for m_ in range(-1, len(gov)):                                              # önce ızgaraya göre en yakın küre; ondan yakın OLAMAYACAK küreler atlanır (en küçük değer değişmez)
+                j = k0 if m_ < 0 else m_
+                if j < 0 or (m_ >= 0 and j == k0): continue
+                e = min(e, ust)
+                if vb[j]-guv >= e: continue
+                t = gov[j, 0]-R; p[0] = C[i, 0]+t*dx; p[1] = C[i, 1]+t*dy_; p[2] = C[i, 2]+t*dz; r = gov[j, 1]+pay[int(gov[j, 2])]; sn = r+(e+1e-9 if e > 0 and vb[j]+r > guv else ust)
+                u_ = _yakin(p, T, lo, hi, n, yn, kn, vn, sn**2, yg, dy)[0]
                 if u_ < 0 and (p[0]*p[0]+p[1]*p[1] > zarf[0] or p[2] < zarf[1] or p[2] > zarf[2]): u_ = -u_      # dönel zarfın dışındaki nokta malzeme içinde olamaz
-                e = min(e, u_-r); f = min(f, bag1(p[0], p[1], p[2], b, br, bz, bh)-gov[j, 1]-1.05)
+                e = min(e, u_-r)
             for j in range(len(uc)):
                 if abs(dz) < .9: ax, ay, az = -dy_, dx, 0.
                 else: ax, ay, az = 0., -dz, dy_
@@ -227,7 +236,7 @@ class Eksen:
 
     def olc(s, C, D): return bosluk(np.ascontiguousarray(C, dtype=float).reshape(-1, 3), np.ascontiguousarray(D, dtype=float).reshape(-1, 3), s.tk.govk, s.tk.uc, s.tk.R, s.pg, s.al.p, s.bag.p)
 
-    def kes(s, C, D, ust=1.): return kesin(np.ascontiguousarray(C, dtype=float), np.ascontiguousarray(D, dtype=float), s.tk.gov, s.tk.uc, s.tk.R, s.pk, s.k.ag.p, s.bag.p, ust, s.k.ag.zarf_())
+    def kes(s, C, D, ust=1.): return kesin(np.ascontiguousarray(C, dtype=float), np.ascontiguousarray(D, dtype=float), s.tk.gov, s.tk.uc, s.tk.R, s.pk, s.k.ag.p, s.bag.p, ust, s.k.ag.zarf_(), s.al.p)
 
     def __call__(s, m, f, t, P):
         """yol noktasında yön (dünya)"""

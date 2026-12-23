@@ -43,11 +43,11 @@ class OpenDialog(W.QDialog):
 
 class App(W.QMainWindow):
     def __init__(s, part='K1'):
-        super().__init__(); s.setWindowTitle('BladePath 0.5.5'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
+        super().__init__(); s.setWindowTitle('BladePath 0.5.6'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
         b = s.addToolBar('main'); b.setMovable(False); s.part = W.QComboBox(); s.part.addItems(sorted(f[:-10] for f in os.listdir(os.path.join(ROOT, 'ORTAK', 'plan')) if f.endswith('.plan.json'))); s.part.setSizeAdjustPolicy(W.QComboBox.AdjustToContents); s.part.setMinimumWidth(130); s.unit = W.QComboBox(); s.unit.addItems(['inch', 'mm']); s.mach = W.QComboBox(); [s.mach.addItem(v, k) for k, v in MACH.items()]
-        s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana')
-        s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Show recognised faces'); s.col.toggled.connect(lambda *_: s.load())
-        for w in (s.op, W.QLabel('Part'), s.part, W.QLabel('Units'), s.unit, W.QLabel('Machine'), s.mach, *s.bt, s.col): b.addWidget(w)
+        s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana'); s.halt = W.QPushButton('Stop'); s.halt.setEnabled(False); s.halt.clicked.connect(s.stop)
+        s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Face colours'); s.col.toggled.connect(lambda *_: s.load())
+        for w in (s.op, W.QLabel('Part'), s.part, W.QLabel('Units'), s.unit, W.QLabel('Machine'), s.mach, *s.bt, s.halt, s.col): b.addWidget(w)
         sp = W.QSplitter(); s.setCentralWidget(sp); y = W.QWidget(objectName='yan'); L = W.QVBoxLayout(y); L.setContentsMargins(12, 8, 12, 8); s.info = W.QLabel(objectName='not'); L.addWidget(s.info); s.tabs = W.QTabWidget(); L.addWidget(s.tabs, 1); cur = [L]
         def tab(t): q = W.QWidget(objectName='yan'); cur[0] = W.QVBoxLayout(q); cur[0].setContentsMargins(0, 6, 0, 0); s.tabs.addTab(q, t)
         def head(t, n=''):
@@ -137,7 +137,7 @@ class App(W.QMainWindow):
         put(s.tt, [[t['id'], TIPS[t['tip']], s.u(t['D']), s.u(t['R']), '%g' % t['koniklik'], s.u(t['L_serbest'], 3), s.u(t['cikma'], 3) if t.get('cikma') else ('auto  '+s.u(ck[t['id']]['kullanilan'], 3) if t['id'] in ck else 'auto'), ('%.5f' % (ck[t['id']]['sehim_um_10N']/25400) if s.inch else '%.1f µm' % ck[t['id']]['sehim_um_10N']) if t['id'] in ck else '–'] for t in P['takimlar']], (2, 3, 4, 5, 6))
         s.show_zones()
         s.fill = False
-        if s.stale: m = '<b style="color:#a35a00">Plan changed.</b> Generate the toolpath again.'
+        if s.stale: m = '<b style="color:#a35a00">Plan changed.</b> Generate the toolpath again.' if s.yol else '<b style="color:#a35a00">No toolpath yet.</b> Check the colours and the tools, then press Generate toolpath.'
         elif s.nochk or not s.dog: m = '<b style="color:#a35a00">Not verified yet.</b> Run Verify before writing G-code.'
         elif s.yol.get('atlanan'): m = '<b style="color:#b3261e">Operation %s has no path.</b> The next tools would cut too much, so G-code is locked.' % ', '.join(map(str, s.yol['atlanan']))
         else: ok = s.dogok(); m = '<b style="color:%s">%s</b> by the independent checker. Simulation only, not proven on a machine.' % (('#1c7a45', 'Passed') if ok else ('#b3261e', 'Failed'))
@@ -276,15 +276,21 @@ class App(W.QMainWindow):
             X = U[j]+q[:, 0, None, None]*a+q[:, 1, None, None]*(np.cos(f)[None, :, None]*b+np.sin(f)[None, :, None]*g); s.act.append(p.add_mesh(pv.StructuredGrid(X[..., 0:1], X[..., 1:2], X[..., 2:3]), color=c, smooth_shading=True, reset_camera=False, opacity=1. if lo < t['h_tutucu'] else .35))
         m = U[T == 1].mean(0); m = m/max(np.hypot(*m[:2]), 1e-6); q = s.plan['olcu']['dis_cap']/66.; p.camera_position = [(95*m[0]*q-55*m[1]*q, 95*m[1]*q+55*m[0]*q, 105*q), (6*m[0]*q, 6*m[1]*q, .5*s.plan['olcu']['boy']), (0, 0, 1)]; p.camera.zoom(1.05); s.v.render()
 
+    def stop(s):
+        """ends the calculation; finished operations stay saved and are not calculated again"""
+        if s.proc: s.halted = True; s.proc.kill()
+
     def run(s, a, what, then=None):
         if s.proc: return
+        s.halted = False; s.halt.setEnabled('G-code' not in what)      # half-written G-code must not stay behind
         s.proc = QtCore.QProcess(s); s.proc.setWorkingDirectory(ROOT); s.proc.setProcessChannelMode(QtCore.QProcess.MergedChannels); s.log = b''; [q.setEnabled(False) for q in (*s.bt, s.op, s.part)]; s.statusBar().showMessage(what+'…')
         t0 = QtCore.QElapsedTimer(); t0.start(); s.clock = QtCore.QTimer(s)
         def tick(): q = t0.elapsed()//1000; l = s.log[-4000:].decode('utf8', 'ignore').strip().splitlines(); s.statusBar().showMessage('%s · %d:%02d · %s' % (what, q//60, q % 60, l[-1][:130] if l else 'starting'))
         s.clock.timeout.connect(tick); s.clock.start(1000)
         def out(): s.log += bytes(s.proc.readAll()); tick()
         def end(c, _):
-            s.clock.stop(); s.proc = None; [q.setEnabled(True) for q in (*s.bt[:2], s.op, s.part)]
+            s.clock.stop(); s.proc = None; s.halt.setEnabled(False); [q.setEnabled(True) for q in (*s.bt[:2], s.op, s.part)]
+            if s.halted: s.new = None; s.load(); return s.statusBar().showMessage(what+' was stopped by you. Finished operations are kept.')
             if s.new: s.show_(); return s.opened(c)
             if then and c == 0: return s.run(then, 'Reading the G-code back' if 'gkod' in then[0] else 'Measuring tool angles')
             s.load(); s.statusBar().showMessage((what+(' finished. Files are in '+os.path.join('YOL', 'cikti') if 'G-code' in what and c == 0 else ' finished.' if c == 0 else ' FAILED. Do not use the G-code files.' if 'G-code' in what else ' stopped with a problem, see the safety check.')))

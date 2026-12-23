@@ -21,7 +21,7 @@ def check_wheel(name, o):
     if S < 3: raise Refused('Fewer than 3 open blades found. Closed impellers (with a shroud) and parts without blades are not supported.')
     if o['ara_kanat_sayisi'] not in (0, S): raise Refused('%d main blades but %d splitters. Only one splitter per blade is supported.' % (S, o['ara_kanat_sayisi']))
     if not 15 <= o['dis_cap'] <= DMAX: raise Refused('Outer diameter %.1f mm (%.2f in) is outside the supported 15-%d mm (0.6-%.1f in). %d mm is the largest wheel the Liechti go-Mill 600 takes.' % (o['dis_cap'], o['dis_cap']/25.4, DMAX, DMAX/25.4, DMAX))
-    if o['dis_cap'] > 150: warn.append('Large wheel: opening it is tested, the toolpath at this size is not yet. Calculating can take hours and several GB of memory.')
+    if o['dis_cap'] > 150: warn.append('Large wheel: the toolpath can take an hour or more to calculate. So far only one test wheel of this size was calculated and checked.')
     if not o['delik_cap']: o['delik_cap'] = 0.; warn.append('No centre bore: the expanding mandrel does not fit. The path is calculated with a plain support under the wheel; plan the clamping yourself.')
     V = ag.T[np.isin(ag.etiket[ag.Y], ['kanat', 'kanat_kenari', 'kanat_ucu', 'kok_dolgu'])].reshape(-1, 3); V = V[np.random.default_rng(0).permutation(len(V))[:20000]]; e, tilt, off, left = pattern(ag, V, S)
     if e > .03 and left < .25: raise Refused('The blades are drawn around an axis that does not match the hub axis (tilt %.2f degrees, offset %.3f mm / %.4f in), so they are not at equal positions. Correct the blade pattern axis in CAD and export again.' % (tilt, off, off/25.4))
