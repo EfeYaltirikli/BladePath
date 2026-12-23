@@ -78,11 +78,10 @@ def repair(s):
 def main(f, name):
     from OCP.gp import gp_Trsf, gp_Pnt, gp_Dir, gp_Ax3, gp_Vec, gp_Ax1
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-    from OCP.BRepTools import BRepTools
     from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
     from oznitelik import oku, cikar, yuzler
     from stl import ag
-    import ogren
+    import ogren, trimesh_step
     say('Reading the STEP file')
     try: s = oku(f)
     except Exception: refuse('The STEP file could not be read. It may be damaged or encrypted.')
@@ -96,10 +95,10 @@ def main(f, name):
     T.SetTransformation(gp_Ax3(gp_Pnt(*(q+w*base)), gp_Dir(*w), gp_Dir(*x))); s = BRepBuilderAPI_Transform(s, T, True).Shape()
     s, valid = repair(s)
     os.makedirs(PART, exist_ok=True); os.makedirs(DATA, exist_ok=True); y = os.path.join(PART, name+'.step'); W = STEPControl_Writer(); W.Transfer(s, STEPControl_AsIs); W.Write(y)
-    say('Turning the surfaces into triangles'); D = 2*g['Rm']; F_, _ = yuzler(s)
+    say('Coarse triangles'); D = 2*g['Rm']; F_, _ = yuzler(s)
     if n > 1 or not valid or len(F_) != len(olc): s = oku(y); X, K, g, olc = cikar(s)      # joined or repaired solids: writing and reading once more cleans them, then measure again
     kr = np.array([np.percentile(np.maximum(o['k'][:, 1], 0), 75) for o in olc]); a = np.array([o['alan'] for o in olc]); V, F, Y = ag(s); e = np.full(len(olc), 'govde', dtype='<U12')
-    r = dict(V=V, F=F, Y=Y, K=np.array(K), etiket=e, guven=np.ones(len(olc)), kopya=ogren.grup(X), icbukey=kr, q=np.zeros(3), u=np.array([0., 0, 1]), alan=a); BRepTools.Clean_s(s); V, F, Y = ag(s, min(.003, max(.0015, D*4.5e-5)), .08)
+    r = dict(V=V, F=F, Y=Y, K=np.array(K), etiket=e, guven=np.ones(len(olc)), kopya=ogren.grup(X), icbukey=kr, q=np.zeros(3), u=np.array([0., 0, 1]), alan=a); V, F, Y = trimesh_step.triangles(s, trimesh_step.fineness(D), say=say)
     np.savez_compressed(os.path.join(DATA, name+'.ag.npz'), V=V, F=F, Y=Y, etiket=r['etiket'], guven=r['guven']); np.savez_compressed(os.path.join(DATA, name+'.tani.npz'), **r)
     print(json.dumps(dict(ok=True, valid=valid, bodies=n, outer_dia=round(D, 3), length=round(H, 3), faces=len(a), confidence=1., triangles=len(F))))
 
