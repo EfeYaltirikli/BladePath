@@ -1,0 +1,12 @@
+numpy
+scipy
+numba
+matplotlib
+contourpy
+manifold3d
+pyclipr
+PySide6
+vtk
+pyvista
+cadquery-ocp-novtk<8
+pyinstaller

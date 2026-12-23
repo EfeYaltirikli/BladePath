@@ -4,7 +4,11 @@ YOL = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(YOL); P
 
 
 def python(step=False):
-    """main environment, or the separate one that reads STEP files (its libraries clash with the 3D view)"""
+    """main environment, or the separate one that reads STEP files (its libraries clash with the 3D view). The exe, and a Python that has both, do everything themselves."""
+    if getattr(sys, 'frozen', False): return sys.executable                          # bladepath_start.py runs .py files like Python does
+    if step:
+        import importlib.util
+        if importlib.util.find_spec('OCP') and importlib.util.find_spec('PySide6'): return sys.executable
     v = os.path.join(ROOT, 'UYGULAMA', '.venv_step' if step else '.venv'); f = os.path.join(v, 'Scripts', 'python.exe') if os.name == 'nt' else os.path.join(v, 'bin', 'python')
     if not os.path.exists(f):
         if step: raise RuntimeError('STEP reader is not installed (missing %s). Run the setup file first.' % f)

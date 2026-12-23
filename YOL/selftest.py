@@ -1,5 +1,5 @@
 """Checks the whole program on this computer with our own sample wheel (no company data): STEP -> plan -> toolpath -> safety check -> G-code -> read back -> window.
-Run TEST_WINDOWS.bat, or: UYGULAMA/.venv/bin/python YOL/selftest.py [--quick]     Result: selftest_report.txt"""
+Run: py -X utf8 YOL/selftest.py [--quick]   or   BladePath.exe --test     Result: selftest_report.txt"""
 import glob, json, os, platform, subprocess, sys, time
 import paths
 N = 'selftest'; REF = os.path.join(paths.YOL, 'test', 'selftest_ref.json'); OK = []; LOG = []; ENV = dict(os.environ, PYTHONUTF8='1', QT_QPA_PLATFORM='offscreen')

@@ -1,4 +1,5 @@
 __pycache__/
-UYGULAMA/.venv/
-UYGULAMA/.venv_step/
+build/
+dist/
+*.spec
 selftest_report.txt

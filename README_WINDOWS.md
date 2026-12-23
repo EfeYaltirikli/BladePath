@@ -2,14 +2,31 @@
 
 **Not proven on a machine. Compare paths and times on screen only. Do not run the G-code.**
 
-## Install (once)
-1. Python 3.10, 3.11 or 3.12, 64-bit, must be installed (`py -0` in a command window lists what is there). Python 3.13 and newer do not work yet.
-2. Copy the whole folder to a local drive with a short path, for example `C:\BladePath`.
-3. Double-click `SETUP_WINDOWS.bat`. It downloads the packages (about 0.5 GB, 2 GB installed) into this folder only.
-4. Double-click `TEST_WINDOWS.bat`. It runs our own sample wheel from STEP to G-code and ends with `RESULT: PASS`. If it says FAIL, send `selftest_report.txt`; it contains no company data.
+## Build the exe (once)
+Python 3.10 to 3.14, 64-bit. Put this folder on a local drive with a short path, for example `C:\BladePath`. Open a command window in it (`cd C:\BladePath`) and run these one by one.
+
+**1. Packages** (about 0.5 GB)
+```
+py -m pip install -r requirements.txt
+```
+**2. Test before building** (5 to 15 minutes, our own sample wheel, must end with `RESULT: PASS`)
+```
+py -X utf8 YOL\selftest.py
+```
+**3. Build** (one line, a few minutes)
+```
+py -m PyInstaller --noconfirm --onedir --console --name BladePath --python-option "X utf8" --collect-all OCP --collect-all pyvista --collect-all numba --collect-all llvmlite --collect-all manifold3d --collect-all pyclipr --collect-submodules scipy --collect-submodules vtkmodules bladepath_start.py
+```
+The program is `dist\BladePath\BladePath.exe`. Leave it there: it uses the files in this folder. For a desktop icon make a shortcut. `dist\BladePath\BladePath.exe --test` repeats the test with the exe.
+
+**Updates:** replace the files in this folder. Build again only if the update says so.
+
+If a step fails, send its last lines, or `selftest_report.txt`. They contain no company data as long as only the sample wheel was used.
+
+If the package `cadquery-ocp` (without `-novtk`) is installed in the same Python, it clashes with the 3D view.
 
 ## Use
-1. Double-click `START_WINDOWS.bat`. The first calculation is slower because the program prepares itself.
+1. Start `BladePath.exe`. A black window opens too; closing it closes the program. The first start and the first calculation are slower.
 2. **Open STEP**: choose the file, part name, material and machine.
 3. Check the coloured faces: blades red, hub grey-blue, root fillets purple. If they are wrong, stop there.
 4. **Generate toolpath**, then **Verify**. G-code unlocks only after the check passes.

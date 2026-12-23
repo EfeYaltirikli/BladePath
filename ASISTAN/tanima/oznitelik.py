@@ -99,7 +99,7 @@ def kenarlar(s, m, olc):
     for i, f in enumerate(olc):
         x = TopExp_Explorer(f['yuz'], TopAbs_EDGE)
         while x.More():
-            e = TopoDS.Edge_s(x.Current()); es.setdefault(e.__hash__() if False else e.HashCode(2**31-1), []).append((i, e)); x.Next()
+            e = TopoDS.Edge_s(x.Current()); es.setdefault(e.HashCode(2**31-1) if hasattr(e, 'HashCode') else hash(e), []).append((i, e)); x.Next()
     l = []
     for grup in es.values():
         while grup:
