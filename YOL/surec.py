@@ -37,7 +37,25 @@ def convert(plan, stock=1.016, tips=False):
     if tips and 'kanat_ucu' in ops: L.insert(1, sc(ops['kanat_ucu']))
     if plan.get('dis_cap_bitirme') == '5eksen' and 'dis_cap' in ops: L.append(dict(n(ops['dis_cap']), takim=tb['id'], ae=.4))
     for a, i in enumerate(L): i['no'] = 10*(a+1)
-    plan = dict(plan, takimlar=[tb] if tr is tb else [tb, tr], islemler=L, surec='tek_takim', uc_payi='left' if not tips else 'milled', kanal_en_dar=w); plan.pop('toplam_kesme_dk', None); return plan
+    plan = dict(plan, takimlar=[tb] if tr is tb else [tb, tr], islemler=L, surec='tek_takim', uc_payi='left' if not tips else 'milled', kanal_en_dar=w); plan.pop('toplam_kesme_dk', None); return add_rougher(plan, stock)
+
+
+def give_tool(plan, no, tid, fit=True):
+    """another tool for one operation; fit: same cutting speed and feed per tooth, depth and step-over by the rules above. Table feed never rises."""
+    i = next(q for q in plan['islemler'] if q['no'] == no); T = {t['id']: t for t in plan['takimlar']}; a, b = T[i['takim']], T[tid]; i['takim'] = tid
+    if not fit: return plan
+    k = b['D']/a['D']; n = min(round(i['n']/k), 20000); i['vf'] = round(min(i['vf']*n/i['n']*b.get('z', 2)/a.get('z', 2), i['vf'])); i['n'] = n
+    if i['tip'] in ('paket', 'kenar_ac'): i.update(ap=round(DEPTH*b['D']/2, 2), ae=round(.4*b['D'], 2))
+    elif i['tip'] == 'kanat_yari_finis': i['ae'] = round(DEPTH*b['D'], 2)
+    elif i['tip'] != 'dis_cap': i['ae'] = round(i['ae']*math.sqrt(k), 3)
+    return plan
+
+
+def add_rougher(plan, stock=1.016):
+    """large wheel (Efe, 23 Dec 2026): a thicker tool of its own opens the pocket, one more tool change"""
+    q = next(i for i in plan['islemler'] if i['tip'] == 'paket'); t = next(t for t in plan['takimlar'] if t['id'] == q['takim']); w = plan['kanal_en_dar']; D = next((d for d in (16, 12, 10) if d+2*stock+.5 <= w and d >= 1.2*t['D']), None)
+    if plan['olcu']['dis_cap'] <= 150 or not D: return plan
+    n = dict(t, id='T%d' % (1+max(int(x['id'][1:]) for x in plan['takimlar'])), D=D, R=D/2, tip='kure', koniklik=0.); plan['takimlar'].insert(0, n); return give_tool(plan, q['no'], n['id'])
 
 
 def set_tips(plan, on):

@@ -9,7 +9,7 @@ os.environ['PYTHONUTF8'] = '1'                                                  
 K = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(K); sys.path.insert(0, os.path.join(ROOT, 'UYGULAMA'))
 from cnc5.gorunum import Gorunum
 sys.path.insert(0, K)
-import datum, zones
+import datum, toolbox, zones
 from player import Player
 
 OPS = {'kok_gobek_finis': 'Root + hub finish', 'kenar_ac': 'Spoke cut (LE/TE)', 'paket': 'Open pocket', 'kanal_kaba_ust': 'Channel roughing 1', 'kanal_kaba_alt': 'Channel roughing 2', 'kanal_kaba': 'Channel roughing', 'kanat_yari_finis': 'Blade semi-finish', 'gobek_yari_finis': 'Hub semi-finish', 'dolgu_yari_finis': 'Root rest semi-finish',
@@ -43,7 +43,7 @@ class OpenDialog(W.QDialog):
 
 class App(W.QMainWindow):
     def __init__(s, part='K1'):
-        super().__init__(); s.setWindowTitle('BladePath 0.5.4'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
+        super().__init__(); s.setWindowTitle('BladePath 0.5.5'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
         b = s.addToolBar('main'); b.setMovable(False); s.part = W.QComboBox(); s.part.addItems(sorted(f[:-10] for f in os.listdir(os.path.join(ROOT, 'ORTAK', 'plan')) if f.endswith('.plan.json'))); s.part.setSizeAdjustPolicy(W.QComboBox.AdjustToContents); s.part.setMinimumWidth(130); s.unit = W.QComboBox(); s.unit.addItems(['inch', 'mm']); s.mach = W.QComboBox(); [s.mach.addItem(v, k) for k, v in MACH.items()]
         s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana')
         s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Show recognised faces'); s.col.toggled.connect(lambda *_: s.load())
@@ -56,7 +56,7 @@ class App(W.QMainWindow):
         def row(*w):
             h = W.QHBoxLayout(); cur[0].addLayout(h); [h.addWidget(q) for q in w]; h.addStretch()
         tab('Items'); head('Machining items', 'Click one to see its path. Double-click a value to change it.'); s.ot = s.table(['Item', 'What it does', 'Tool', 'rpm', 'Feed', 'Depth', 'Step-over', 'Stock left']); cur[0].addWidget(s.ot, 5)
-        tab('Tools'); head('Tools', 'Leave stick-out empty for the shortest safe length + 10%.'); s.tt = s.table(['ID', 'Type', 'Diameter', 'Corner R', 'Taper °', 'Flute', 'Stick-out', 'Tip bend']); cur[0].addWidget(s.tt, 3); s.ta, s.td = W.QPushButton('Add tool'), W.QPushButton('Remove tool'); row(s.ta, s.td, W.QLabel('A new tool is a copy of the selected one. Type its ID in an operation to use it.', objectName='not'))
+        tab('Tools'); head('Tools', 'Leave stick-out empty for the shortest safe length + 10%.'); s.tt = s.table(['ID', 'Type', 'Diameter', 'Corner R', 'Taper °', 'Flute', 'Stick-out', 'Tip bend']); cur[0].addWidget(s.tt, 3); s.ta, s.td = W.QPushButton('Add tool'), W.QPushButton('Remove tool'); row(s.ta, s.td, W.QLabel('Add tool: enter your own tool and holder, choose where it is used, keep it in my tools.', objectName='not'))
         tab('Tool angle'); head('Angle between tool and blade', 'Small angle: the tool lies along the blade and cuts with its side. Large angle: it cuts near the tip. Lower rows win. Without rows the program uses %g to %g degrees.' % zones.DEFAULT); s.zt = s.table(['Operation', 'Blade area', 'Height %', 'to', 'Flow %', 'to', 'Min °', 'Max °', 'Reached']); s.zt.horizontalHeader().setSectionResizeMode(0, W.QHeaderView.Fixed); s.zt.horizontalHeader().setSectionResizeMode(1, W.QHeaderView.Fixed); s.zt.setColumnWidth(0, 178); s.zt.setColumnWidth(1, 158); s.zt.horizontalHeader().setSectionResizeMode(8, W.QHeaderView.Stretch); cur[0].addWidget(s.zt, 3); s.za, s.zd = W.QPushButton('Add zone'), W.QPushButton('Remove zone'); row(s.za, s.zd); q = W.QLabel('Height: 0 = hub, 100 = blade tip. Flow: 0 = leading edge, 100 = trailing edge. "Reached" shows how much of the path stayed inside your range after the last calculation; collisions always come first.', objectName='not'); q.setWordWrap(True); cur[0].addWidget(q); cur[0].addStretch()
         tab('Stock and zero'); head('Turned blank', 'Stock per side left by turning. Usual range 0.020-0.080 in.'); s.stk = W.QLineEdit(); s.stk.setMaximumWidth(90); s.odf = W.QComboBox(); s.odf.addItem('Finish on the 5-axis', '5eksen'); s.odf.addItem('Finish on the lathe', 'torna'); s.stku = W.QLabel(); row(W.QLabel('Stock'), s.stk, s.stku, W.QLabel('   Outer diameter'), s.odf); s.stk.editingFinished.connect(s.blank); s.odf.activated.connect(s.blank)
         head('Stock on the blades after opening the pocket', 'More at the root keeps the blade stiff while it is cut down. Narrow channels may not have room for it; the program then leaves what fits and says so.'); s.rgh = W.QLineEdit(); s.rgh.setMaximumWidth(90); s.rgk = W.QLineEdit(); s.rgk.setMaximumWidth(90); s.rghu = W.QLabel(); row(W.QLabel('At the tip'), s.rgh, W.QLabel('   At the root'), s.rgk, s.rghu); s.rgh.editingFinished.connect(s.rough); s.rgk.editingFinished.connect(s.rough); s.hub = W.QLineEdit(); s.hub.setMaximumWidth(90); s.hubu = W.QLabel(); row(W.QLabel('On the hub'), s.hub, s.hubu); s.hub.editingFinished.connect(s.hubstock); head('Root and hub finish', 'The root tool overlaps the finished blade by this many passes, then goes on into the root and the hub.'); s.ovl = W.QSpinBox(); s.ovl.setRange(1, 6); s.ovl.setMaximumWidth(90); row(W.QLabel('Overlap on the blade'), s.ovl, W.QLabel('passes')); s.ovl.valueChanged.connect(s.overlap); head('Leading and trailing edges'); s.edg = W.QCheckBox('Spoke cut after the pocket'); s.edt = W.QLabel(objectName='not'); row(s.edg, s.edt); s.edg.clicked.connect(s.edges); head('Blade tips'); s.tipm = W.QCheckBox('Mill the blade tips'); s.tipt = W.QLabel(objectName='not'); row(s.tipm, s.tipt); s.tipm.clicked.connect(s.tips)
@@ -148,7 +148,8 @@ class App(W.QMainWindow):
     def note(s, t): s.show_(); s.statusBar().showMessage(t)
 
     def add_tool(s):
-        T = s.plan['takimlar']; n = max(s.tt.currentRow(), 0); t = dict(T[n]); t.pop('cikma', None); t['id'] = 'T%d' % (max(int(q['id'][1:]) for q in T)+1); T.append(t); s.save(); s.note('%s added as a copy of %s. Change its values, then type %s in an operation.' % (t['id'], T[n]['id'], t['id']))
+        d = toolbox.ToolDialog(s, s.plan, max(s.tt.currentRow(), 0), s.inch, OPS)
+        if d.exec() == W.QDialog.Accepted: s.save(); s.note('%s added. Press Generate toolpath, then Verify.' % d.new['id'])
 
     def del_tool(s):
         n = s.tt.currentRow(); T = s.plan['takimlar']

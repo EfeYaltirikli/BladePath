@@ -85,7 +85,7 @@ class Is:
         y = os.path.join(K, 'veri', 'cikma', ozet(s.imza, t, L)+'.json'); hazir = json.load(open(y)) if os.path.exists(y) else None
         alt = takim.Takim(dict(t, cikma=1.)).cikma; ust = max(70., alt+30); hed = 0 if hazir else olmaz(ust)+(.004 if s.k.aile == 'eksenel' else .05)                    # çark: konumların %95'inde sabit açı (Efe: az hareket, kısa takımdan önemli)
         if s.cap5 and s.pay_t > 1e-6 and any(i['tip'] == 'dis_cap' for i in L):              # takım dikken tutucu burnu ham parçanın üstünden geçmeli
-            H = np.array(s.stok); r = H[:, 0].max()-s.pay_t+t['D']/2-takim.HAIMER[int(takim.Takim(dict(t)).sap)][0]/2-1.3; alt = max(alt, float(H[H[:, 0] > r, 1].max()+2.2+t['R'])) if (H[:, 0] > r).any() else alt; ust = max(ust, alt+1)
+            H = np.array(s.stok); r = H[:, 0].max()-s.pay_t+t['D']/2-takim.Takim(dict(t)).burun/2-1.3; alt = max(alt, float(H[H[:, 0] > r, 1].max()+2.2+t['R'])) if (H[:, 0] > r).any() else alt; ust = max(ust, alt+1)
         a, b = alt, ust
         if hazir: a = b = hazir['b']
         elif olmaz(a) <= hed: b = a
