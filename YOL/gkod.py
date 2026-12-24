@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths
 import datum
 import kinematik as K
+import surec
 from yol import slerp, birim
 
 DON_ENB, SAPMA = 5.0, .002       # kesme bloğunda en çok döner eksen adımı (derece); eksen enterpolasyonunun yön sapması x ağız boyu (mm)
@@ -72,8 +73,14 @@ class Yaz:
         for x in {'heidenhain': ['FUNCTION RESET TCPM', 'M9', 'L Z+0 R0 FMAX M91', 'M5', 'M30', 'END PGM %s MM' % s.ad], 'siemens': ['TRAFOOF', 'M9', 'SUPA G0 Z0 D0', 'M5', 'M30'], 'fanuc': ['G49', 'M9', 'G91 G28 Z0', 'G90', 'M5', 'M30', '%']}[s.k]: s.e(x)
 
 
+def feeds(j):
+    """no G-code from a path whose feed does not match its rpm, teeth and feed per tooth"""
+    if any('fz' not in i or 'vf' not in i for i in j['islemler']): raise ValueError('This toolpath was made by an older version and its feed cannot be checked. Generate the toolpath again.')
+    surec.check_feeds(dict(takimlar=[dict(id=t, z=next((i['z'] for i in j['islemler'] if i['takim'] == t), None) or 2) for t in j['takimlar']], islemler=j['islemler']))
+
+
 def yaz(yj, tezgah, kopya=None):
-    j = json.load(open(yj)); d = np.load(yj.replace('.json', '.npz')); tez = K.TEZGAH[tezgah]; S = j['simetri']; ad0 = os.path.basename(yj).replace('.yol.json', ''); kl = os.path.dirname(os.path.abspath(yj)); rap = dict(tezgah=tezgah, kumanda=tez['kumanda'], tip=tez['tip'], dosyalar=[]); top = 0
+    j = json.load(open(yj)); feeds(j); d = np.load(yj.replace('.json', '.npz')); tez = K.TEZGAH[tezgah]; S = j['simetri']; ad0 = os.path.basename(yj).replace('.yol.json', ''); kl = os.path.dirname(os.path.abspath(yj)); rap = dict(tezgah=tezgah, kumanda=tez['kumanda'], tip=tez['tip'], dosyalar=[]); top = 0
     g54 = datum.load(j['parca']); fa = -np.radians(g54['ang']); Rz = np.array([[np.cos(fa), -np.sin(fa), 0], [np.sin(fa), np.cos(fa), 0], [0, 0, 1]]); d = {q: d[q] for q in d.files}; d['uc'], d['eks'] = (d['uc']-[0, 0, g54['z']]) @ Rz.T, d['eks'] @ Rz.T; V = np.load(paths.mesh(j))['V'][:, 2]; sifir = datum.text(g54, float(np.ptp(V))); rap['g54'] = g54
     for i in j['islemler']:
         k = d['op'] == i['no']; t = j['takimlar'][i['takim']]; y = Yaz(tez['kumanda'], '%s_%d' % (ad0, i['no']), t, i, ''); y.sifir = sifir; y.eg = 'A' if tez['tip'] == 'AC' else 'B'; sc = 0.; ilk = True; sure = 0.; enA, enC, kut = 0, 0, 180.; tamam = True; kop = range(S if kopya is None else kopya)

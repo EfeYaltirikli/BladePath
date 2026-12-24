@@ -74,7 +74,7 @@ def build(step, name, mat, machine, stock=1.016):
     p = planla.planla(o, mat, base, name); p['tezgah'] = machine; 
     for t in p['takimlar']: t['L_serbest'] = round(t['L_serbest']+stock, 2)
     p['dis_cap_bitirme'] = '5eksen'; ops = p['islemler']; ops.append(dict(ops[0], tip='dis_cap', hedef=['dis_cap'], sinif='finis', kalan_pay=0., yontem='yanak')); import surec; p = surec.convert(p, stock)
-    p.update(torna_payi=stock, boy_ekli=1, kaynak_dosya=os.path.basename(step), tanima_guven=i['confidence'], uyarilar=warn); os.makedirs(paths.PLAN, exist_ok=True); json.dump(p, open(os.path.join(paths.PLAN, name+'.plan.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return dict(ok=True, cleaned=cleaned, name=name, blades=o['kanat_sayisi'], splitters=o['ara_kanat_sayisi'], confidence=i['confidence'], warnings=warn, bodies=i['bodies'])
+    surec.check_feeds(p); p.update(torna_payi=stock, boy_ekli=1, kaynak_dosya=os.path.basename(step), tanima_guven=i['confidence'], uyarilar=warn); os.makedirs(paths.PLAN, exist_ok=True); json.dump(p, open(os.path.join(paths.PLAN, name+'.plan.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return dict(ok=True, cleaned=cleaned, name=name, blades=o['kanat_sayisi'], splitters=o['ara_kanat_sayisi'], confidence=i['confidence'], warnings=warn, bodies=i['bodies'])
 
 
 if __name__ == '__main__':

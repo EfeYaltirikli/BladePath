@@ -3,136 +3,43 @@
   "no": 30,
   "op": "kanat_finis",
   "tool": "T3",
-  "length_mm": 8000,
-  "rough_mm": 86.8,
-  "rough_percent": 1.08,
-  "kinks": 106,
-  "tool_swings": 494,
+  "length_mm": 11165,
+  "rough_mm": 12.5,
+  "rough_percent": 0.11,
+  "kinks": 50,
+  "tool_swings": 36,
   "breaks": 1,
-  "worst_turn_side": 27.2,
-  "worst_kink": 47.5,
+  "worst_turn_side": 18.6,
+  "worst_kink": 20.7,
   "bands": [
    [
-    5.75,
-    2.3
-   ],
-   [
-    6.25,
-    1.2
-   ],
-   [
-    6.5,
-    2.7
-   ],
-   [
-    7.5,
-    1.5
-   ],
-   [
-    7.75,
-    1.6
-   ],
-   [
-    8.0,
-    1.6
-   ],
-   [
-    8.25,
-    1.2
-   ],
-   [
-    9.5,
-    3.7
-   ],
-   [
-    12.25,
-    1.4
-   ],
-   [
-    12.75,
-    5.3
-   ],
-   [
-    13.0,
-    6.9
-   ],
-   [
-    13.25,
-    9.0
-   ],
-   [
-    13.5,
-    8.2
-   ],
-   [
-    13.75,
-    8.8
-   ],
-   [
-    14.0,
-    7.0
-   ],
-   [
-    14.25,
-    1.5
-   ],
-   [
-    14.5,
-    1.2
-   ],
-   [
-    14.75,
-    14.2
-   ],
-   [
-    15.0,
-    19.4
-   ],
-   [
     15.25,
-    6.8
-   ],
-   [
-    15.5,
-    25.1
+    1.5
    ],
    [
     15.75,
-    44.1
+    42.9
    ],
    [
     16.0,
-    46.5
+    33.3
    ]
   ],
-  "reaches_mm": 1.25,
+  "reaches_mm": 0.25,
   "clean_down_to_mm": 16.25,
   "blade_height_mm": 16.25
  },
  {
-  "no": 50,
-  "op": "dolgu_finis",
+  "no": 60,
+  "op": "kok_gobek_finis",
   "tool": "T4",
-  "length_mm": 6615,
-  "rough_mm": 170.4,
-  "rough_percent": 2.58,
-  "kinks": 377,
-  "tool_swings": 2173,
-  "breaks": 0,
-  "worst_turn_side": 32.6,
-  "worst_kink": 51.2
- },
- {
-  "no": 70,
-  "op": "gobek_finis",
-  "tool": "T3",
-  "length_mm": 4684,
-  "rough_mm": 148.8,
-  "rough_percent": 3.18,
-  "kinks": 406,
-  "tool_swings": 372,
-  "breaks": 0,
-  "worst_turn_side": 14.9,
-  "worst_kink": 169.5
+  "length_mm": 11721,
+  "rough_mm": 175.8,
+  "rough_percent": 1.5,
+  "kinks": 810,
+  "tool_swings": 1620,
+  "breaks": 2,
+  "worst_turn_side": 38.7,
+  "worst_kink": 80.4
  }
 ]

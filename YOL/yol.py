@@ -48,16 +48,34 @@ def hizala(k, c, fc, sfn, N):
 
 
 def kanat_yuzeyi(k, ek, merkez, digerleri, R0, N=720, nt=58, tas=.12):
-    """B[j,i]: küre merkezleri; j kat (0 dip .. son uç), i kanat çevresi. Katlar göbekten SABİT yükseklikte: alçak uçta pas sıkışmaz; kanadın
-    alçak yerinde eğri ucun üstünden dolanıp yine kapanır. Kök dolgusu dipteki sık katlarla kapsanır."""
+    """B[j,i]: küre merkezleri; j kat (0 dip .. son uç), i kanat çevresi. En alt kat göbeği, en üst kat uç çizgisini izler, aradakiler kanat boyuna oranla yayılır.
+    Kanat ucu yuvarlatılmaz (Efe, 24.12): sabit yükseklikteki katlar alçak yerde ucun üstünden dolanıyor ve komşu pasları kesiyordu. Kök dolgusu dipteki sık katlarla kapsanır."""
+    ust = lambda m: 1-.02/k.boy(m)                                                   # küre merkezi uç çizgisinin hemen altında: temas hep yan yüzde
     m = np.linspace(0, 1, 60); a = ek.dip(m); X = k.X(m, 0*m+merkez[1], .5*(1+a)); ic = k.al(X) < 0; hm = ((1-a)*k.boy(m))[ic].max()+tas if ic.any() else 0; H = np.unique(np.r_[.012, .03, .06, .1, hm*np.linspace(.1, 1, nt-4)**1.7]); L, hh = [], []
     for h in H:
-        fn = lambda m, h=h: ek.dip(m)+h/k.boy(m); c = halka(k, R0, fn, merkez, digerleri)
+        fn = lambda m, h=h: ek.dip(m)+h/hm*(ust(m)-ek.dip(m)); c = halka(k, R0, fn, merkez, digerleri)
         if c is None: continue
         L.append(hizala(k, c, merkez[1], fn, N)); hh.append(h)
     if len(L) < 5: return None
-    L, hh = np.array(L), np.array(hh); P = k.X(L[..., 0], L[..., 1], ek.dip(L[..., 0])+hh[:, None]/k.boy(L[..., 0])); alt = int((H < .8*hm).sum()-(hh < .8*hm).sum())
-    return dict(mf=L, t=hh, P=it(k.ag, P.reshape(-1, 3), R0, 12, True).reshape(P.shape), eksik=alt)
+    L, hh = np.array(L), np.array(hh); D = ek.dip(L[..., 0]); P = k.X(L[..., 0], L[..., 1], D+hh[:, None]/hm*(ust(L[..., 0])-D)); uc_yuzu(k.ag, k); alt = int((H < .8*hm).sum()-(hh < .8*hm).sum())
+    return dict(mf=L, t=hh, P=yana_yasla(k.ag, P.reshape(-1, 3), R0).reshape(P.shape), eksik=alt)
+
+
+def uc_yuzu(ag, k=None):
+    """gerçek kanat ucu: normali dip -> uç yönüne bakan uç yüzleri (dış çapa oturan arka kenar da 'uç' etiketi alabilir, takım orada kanadın çevresinden dönmelidir)"""
+    if not hasattr(ag, 'uc_ag'):
+        q = np.flatnonzero(ag.etiket[ag.Y] == 'kanat_ucu'); m, f, t = k.ters(ag.T[q].mean(1)); m, t = np.clip(m, 0, 1), np.clip(t, .5, 1.1); q = q[(ag.yn[q]*birim(k.X(m, f, t)-k.X(m, f, t-.05))).sum(1) > .6]; ag.uc_ag = type(ag)(ag.V, ag.F[q], ag.Y[q], ag.etiket)
+    return ag.uc_ag
+
+
+def ucta(ag, C, pay=.03):
+    """küre kanat ucuna ya da ucun kenarına mı değiyor"""
+    return np.abs(uc_yuzu(ag).yakin(ag.yakin(C)[1])[0]) < pay
+
+
+def yana_yasla(ag, C, R0):
+    """küre merkezini yan yüze R0 uzaklığa getir; kanat ucu hizasında yalnız dışarı it (ucun üstüne çekme)"""
+    C1, C2 = it(ag, C, R0), it(ag, C, R0, 12, True); w = np.clip(1-gaussian_filter1d((ucta(ag, C2) | ucta(ag, C1)).astype(float), 3)*2, 0, 1)[:, None]; return it(ag, C1+w*(C2-C1), R0)
 
 
 def dik_aralik(P, Q):
@@ -181,7 +199,7 @@ class Isleyici:
         duz = (pale and s.tk.kure) or kanal; D = s.pale_ekseni(C) if pale and s.tk.kure else s.kanal_ekseni(C, m, f) if kanal else ek(m, f, t, C); s.refg = 6. if duz else .3
         if karma: w = np.clip((np.abs(k.pale.yakin(C)[0])-s.R0-.2)/1.2, 0, 1); w = (w*w*(3-2*w))[:, None]; D = birim(D*(1-w)+s.kanal_ekseni(C, m, f)*w)      # kanatta sabit açı, göbekte merkeze bakan eksen; arası yumuşak
         D0 = D.copy(); adim = max(np.median(np.linalg.norm(np.diff(C, axis=0), axis=1)), 1e-3); sg = pen/adim; D = birim(gaussian_filter1d(D, sg, axis=0, mode='nearest'))
-        e = s.olc3(C, D); L = yay(C); pn = 2.5
+        Dk = D.copy(); e = s.olc3(C, D); L = yay(C); pn = 2.5
         for tur in range(5):
             i = np.flatnonzero(s.en_az(e) < 0)
             if len(i) == 0: break
@@ -192,7 +210,28 @@ class Isleyici:
                 D[a:b+1] = s.dp(C[a:b+1], np.vstack([D[a:a+1], D0[a+1:b], D[b:b+1]]) if s.refg > 1 else D[a:b+1], L[a:b+1]-L[a], a > 0, b < len(C)-1, .12+.06*tur); deg[max(0, a-1):b+2] = True; son = b
             if tur < 3: j = np.flatnonzero(deg); g = birim(gaussian_filter1d(D, max(1., .35/adim), axis=0, mode='nearest')); D[j] = g[j]
             i = np.flatnonzero(deg); e[i] = s.olc3(C[i], D[i]); pn *= 1.6
-        e = ek.kes(C, D); D, e = s.onar(C, D, e, L); s.son = e; b = s.en_az(e); b, kop = s.ara(C, D, b); return D, b, kop
+        e = ek.kes(C, D); D, e = s.onar(C, D, e, L); b = s.en_az(e); b, kop = s.ara(C, D, b)
+        if s.tk.kure:                                                                 # komşu pasları uyumlu yap; güvenlik kötüleşiyorsa eskisi kalır
+            y = s.uyumla(C, Dk, D, L)
+            if y is not None:
+                e2 = ek.kes(C, y); y, e2 = s.onar(C, y, e2, L); b2, kop2 = s.ara(C, y, s.en_az(e2)); don = lambda D: float((((D[1:]*D[:-1]).sum(1)-1)**2).sum())
+                if ((b2 < 0) | kop2).sum() <= ((b < 0) | kop).sum() and don(y) < don(D): D, e, b, kop = y, e2, b2, kop2
+        s.son = e; return D, b, kop
+
+    def uyumla(s, C, Dk, D, L, ad=.3, r=2.5, tur=40):
+        """Kuraldan sapılan yerde (kanat kökün üstüne sarkıyor gibi) her pas kendi çözümünü bulmuştu ve komşu paslar farklı yöne yatıyordu. Sapma, aynı yüzeydeki komşu noktalarla
+        (yan paslar dahil) ortalanarak yayılır; ortalaması parçaya değen nokta eski değerinde kalır. Döner: yeni eksenler ya da None"""
+        from scipy.sparse import coo_matrix, diags
+        from scipy.spatial import cKDTree
+        j = np.unique(np.clip(np.searchsorted(L, np.arange(0, L[-1]+ad, ad)), 0, len(L)-1)); v = (D-Dk)[j]; q = np.linalg.norm(v, axis=1) > .02
+        if not q.any(): return None
+        c = C[j]; uz = cKDTree(c[q]).query(c)[0]; i = np.flatnonzero(uz < 6+r); ic = uz[i] < 6; c = c[i]; n = birim(c-s.k.agk.yakin(c)[1]); d = cKDTree(c).sparse_distance_matrix(cKDTree(c), r, output_type='coo_matrix'); a, z = d.row, d.col; w = np.exp(-d.data**2/2/(r/2.5)**2)*((n[a]*n[z]).sum(1) > .3)
+        W = coo_matrix((w, (a, z)), (len(i), len(i))).tocsr(); W = W+diags(np.full(len(i), 1e-3)); W = diags(1/np.asarray(W.sum(1)).ravel()) @ W; x = v[i]; K = Dk[j[i]]
+        for _ in range(tur):
+            g = .985*(W @ x); y = np.flatnonzero(ic & (np.linalg.norm(g-x, axis=1) > 1e-4))
+            if len(y) == 0: break
+            b = s.en_az(s.olc3(c[y], birim(K[y]+g[y]))); x = x.copy(); k = y[b >= .02]; x[k] = g[k]
+        v[i] = x; return birim(Dk+np.stack([np.interp(L, L[j], v[:, z]) for z in range(3)], 1))
 
     def onar(s, C, D, e, L):
         """Izgaralı aramanın kaçırdığı yerler (takım boyu komşu kanadın ucuna değiyor gibi): kalan kötü öbeklerin çevresinde ızgarasız KESİN uzaklıkla en az dönen geçerli eksen dizisi aranır. Yalnız kötü nokta azalırsa kabul edilir"""

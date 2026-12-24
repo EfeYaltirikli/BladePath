@@ -21,7 +21,19 @@ MAT = {'Ti64': 'Ti-6Al-4V', 'IN718': 'Inconel 718'}
 CSS = """*{font-family:'Helvetica Neue','Segoe UI',Arial;font-size:13px;color:#1f2a33} QMainWindow,QWidget#yan{background:#f4f6f7} QToolBar{background:#fff;border:0;border-bottom:1px solid #d5dbdf;spacing:8px;padding:8px}
 QTableWidget{background:#fff;border:1px solid #d5dbdf;gridline-color:#e8ecee;selection-background-color:#d8e8ee;selection-color:#1f2a33} QHeaderView::section{background:#eef1f3;border:0;border-bottom:1px solid #d5dbdf;padding:5px;font-weight:600}
 QPushButton{background:#fff;border:1px solid #b9c3c9;border-radius:4px;padding:6px 12px} QPushButton:hover{background:#eef4f6} QPushButton#ana{background:#1d6076;color:#fff;border-color:#1d6076} QPushButton:disabled{color:#9aa5ac;background:#eef1f3}
-QLineEdit{background:#fff;border:1px solid #b9c3c9;border-radius:4px;padding:5px 8px} QComboBox{background:#fff;border:1px solid #b9c3c9;border-radius:4px;padding:5px 8px} QTabWidget::pane{border:0;border-top:1px solid #d5dbdf} QTabBar::tab{padding:7px 14px;color:#5a6872;background:transparent;border-bottom:2px solid transparent} QTabBar::tab:selected{color:#1d6076;border-bottom:2px solid #1d6076;font-weight:600} QLabel#bas{font-weight:600;font-size:14px;padding-top:6px} QLabel#not{color:#5a6872} QStatusBar{background:#fff;border-top:1px solid #d5dbdf}"""
+QLineEdit{background:#fff;border:1px solid #b9c3c9;border-radius:4px;padding:5px 8px} QComboBox{background:#fff;border:1px solid #b9c3c9;border-radius:4px;padding:5px 8px} QTabWidget::pane{border:0;border-top:1px solid #d5dbdf} QTabBar::tab{padding:7px 14px;color:#5a6872;background:transparent;border-bottom:2px solid transparent} QTabBar::tab:selected{color:#1d6076;border-bottom:2px solid #1d6076;font-weight:600} QLabel#bas{font-weight:600;font-size:14px;padding-top:6px} QLabel#not{color:#5a6872} QStatusBar{background:#fff;border-top:1px solid #d5dbdf}
+QDialog,QMessageBox{background:#f4f6f7} QComboBox QAbstractItemView{background:#fff;color:#1f2a33;border:1px solid #b9c3c9;selection-background-color:#d8e8ee;selection-color:#1f2a33} QLineEdit:disabled,QComboBox:disabled{color:#9aa5ac;background:#eef1f3} QCheckBox:disabled,QLabel:disabled{color:#9aa5ac}
+QSpinBox{background:#fff;selection-background-color:#d8e8ee;selection-color:#1f2a33} QTableWidget QLineEdit{padding:0 3px;border-radius:0} QToolTip,QMenu{background:#fff;color:#1f2a33;border:1px solid #b9c3c9} QMenu::item:selected{background:#d8e8ee}"""
+
+
+def light(q):
+    """light windows also when Windows or macOS is set to dark: the texts of this program are dark"""
+    h = q.styleHints()
+    if hasattr(h, 'setColorScheme'): h.setColorScheme(QtCore.Qt.ColorScheme.Light)
+    C = QtGui.QPalette; p = C(QtGui.QColor('#f4f6f7'))
+    for r, c in ((C.Window, '#f4f6f7'), (C.Base, '#ffffff'), (C.AlternateBase, '#eef1f3'), (C.Button, '#ffffff'), (C.ToolTipBase, '#ffffff'), (C.WindowText, '#1f2a33'), (C.Text, '#1f2a33'), (C.ButtonText, '#1f2a33'), (C.ToolTipText, '#1f2a33'), (C.PlaceholderText, '#7d8a93'), (C.Highlight, '#d8e8ee'), (C.HighlightedText, '#1f2a33')): p.setColor(r, QtGui.QColor(c))
+    for r in (C.WindowText, C.Text, C.ButtonText): p.setColor(C.Disabled, r, QtGui.QColor('#9aa5ac'))
+    q.setPalette(p)
 
 
 COL = {'kanat': ('#c8401e', 'blade'), 'ara_kanat': ('#e39a2d', 'splitter'), 'kanat_kenari': ('#1c7a45', 'blade edge'), 'kanat_ucu': ('#2050c0', 'tip'), 'gobek': ('#7f9aa6', 'hub'), 'kok_dolgu': ('#8a4fa0', 'root fillet'), 'delik': ('#333333', 'bore'), 'govde': ('#d5dade', 'body')}
@@ -43,7 +55,7 @@ class OpenDialog(W.QDialog):
 
 class App(W.QMainWindow):
     def __init__(s, part='K1'):
-        super().__init__(); s.setWindowTitle('BladePath 0.5.6'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
+        super().__init__(); s.setWindowTitle('BladePath 0.5.7'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
         b = s.addToolBar('main'); b.setMovable(False); s.part = W.QComboBox(); s.part.addItems(sorted(f[:-10] for f in os.listdir(os.path.join(ROOT, 'ORTAK', 'plan')) if f.endswith('.plan.json'))); s.part.setSizeAdjustPolicy(W.QComboBox.AdjustToContents); s.part.setMinimumWidth(130); s.unit = W.QComboBox(); s.unit.addItems(['inch', 'mm']); s.mach = W.QComboBox(); [s.mach.addItem(v, k) for k, v in MACH.items()]
         s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana'); s.halt = W.QPushButton('Stop'); s.halt.setEnabled(False); s.halt.clicked.connect(s.stop)
         s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Face colours'); s.col.toggled.connect(lambda *_: s.load())
@@ -105,6 +117,8 @@ class App(W.QMainWindow):
         elif s.cb.currentData() == 'left' and s.left(a): pass
         else: p.add_mesh(pv.PolyData(a['V'], np.c_[np.full(len(a['F']), 3), a['F']]), color='#b9c4ca', smooth_shading=True, split_sharp_edges=True, specular=.3)
         s.act = []; s.show_(); s.ot.blockSignals(True); s.ot.selectRow(next((n for n, i in enumerate(s.plan['islemler']) if i['tip'] == 'kanat_finis'), 0)); s.ot.blockSignals(False); s.shown = s.part.currentText(); s.draw()      # always redraw: the 3D view must never show another part
+        import surec; q = surec.repair(s.plan)
+        if q: s.save(); s.note('Feed per tooth did not match the table feed in item %s. Corrected without raising the load; generate the toolpath again.' % ', '.join(map(str, q)))
 
     def left(s, a):
         """finished part coloured by the stock the safety check measured on it"""
@@ -141,6 +155,10 @@ class App(W.QMainWindow):
         elif s.nochk or not s.dog: m = '<b style="color:#a35a00">Not verified yet.</b> Run Verify before writing G-code.'
         elif s.yol.get('atlanan'): m = '<b style="color:#b3261e">Operation %s has no path.</b> The next tools would cut too much, so G-code is locked.' % ', '.join(map(str, s.yol['atlanan']))
         else: ok = s.dogok(); m = '<b style="color:%s">%s</b> by the independent checker. Simulation only, not proven on a machine.' % (('#1c7a45', 'Passed') if ok else ('#b3261e', 'Failed'))
+        if s.dog and not s.stale and not s.nochk:                                    # passed = no collision; stock that stays is told separately
+            for et, v in (s.dog.get('kalan') or {}).items():
+                y = 100-v.get('icinde_0_05', 100)
+                if et in ('gobek', 'kanat', 'ara_kanat', 'kok_dolgu') and y > 1: m += '<br><b style="color:#a35a00">Stock stays on the %s:</b> %.0f%% of it, up to %s %s. See Colour by: Stock left on the part.' % (COL[et][1], y, s.u(v['en_cok'], 3), 'in' if s.inch else 'mm')
         w_ = s.plan.get('uyarilar') or []; m += ''.join('<br>• '+x for x in w_); s.chk.setText(m); s.bt[2].setEnabled(not s.stale and not s.nochk and bool(s.dog) and s.dogok() and not s.yol.get('atlanan')); s.statusBar().showMessage('Lengths: %s   Feed: %s/min   Tip bend is for a 10 N (2.2 lbf) side load.' % (q, q))
 
     def dogok(s): return s.dog.get('sonuc') == 'GECTI'
@@ -190,16 +208,22 @@ class App(W.QMainWindow):
         if not kind and c == 2:
             t = it.text().strip().upper()
             if t not in [q['id'] for q in s.plan['takimlar']]: return s.note('There is no tool %s. Add it in the Tools tab first.' % t)
-            r['takim'] = t; return s.save()
+            r['takim'] = t; return s.typed()
         try:
             f = ('id', '', 'D', 'R', 'koniklik', 'L_serbest', 'cikma')[c] if kind else ('no', '', '', 'n', 'vf', 'ap', 'ae', 'kalan_pay')[c]
             if f == 'cikma' and not x: r.pop('cikma', None)
             else:
                 v = float(x)
                 if v < 0 or (v == 0 and f not in ('kalan_pay', 'koniklik')): raise ValueError
-                r[f] = int(v) if f == 'n' else v if f == 'koniklik' else round(v*k, 5)
+                r[f] = max(int(v), 1) if f == 'n' else v if f == 'koniklik' else round(v*k, 5)
                 if f == 'D' and r['tip'] != 'bull': r['R'] = r['D']/2
         except ValueError: s.statusBar().showMessage('Not a valid number, value kept.'); return s.show_()
+        s.typed()
+
+    def typed(s):
+        """rpm, feed or tool typed by hand: those values stand, feed per tooth and cutting speed in the plan follow them"""
+        import surec; T = {t['id']: t for t in s.plan['takimlar']}
+        for i in s.plan['islemler']: i.update(surec.real(i, T[i['takim']]))
         s.save()
 
     def rough(s):
@@ -255,7 +279,10 @@ class App(W.QMainWindow):
         s.plan['torna_payi'] = round(v, 4); s.plan['dis_cap_bitirme'] = s.odf.currentData(); s.save()
 
     def machine(s, *_): s.plan['tezgah'] = s.mach.currentData(); s.save()
-    def save(s): json.dump(s.plan, open(s.planf(), 'w'), ensure_ascii=False, indent=1); s.stale = True; s.show_()
+    def save(s):
+        import surec; e = surec.feed_errors(s.plan)
+        if e: s.plan = json.load(open(s.planf())); return s.note('Not saved. '+' '.join(e))
+        json.dump(s.plan, open(s.planf(), 'w'), ensure_ascii=False, indent=1); s.stale = True; s.show_()
 
     def draw(s):
         if s.player.on: return
@@ -293,13 +320,14 @@ class App(W.QMainWindow):
             if s.halted: s.new = None; s.load(); return s.statusBar().showMessage(what+' was stopped by you. Finished operations are kept.')
             if s.new: s.show_(); return s.opened(c)
             if then and c == 0: return s.run(then, 'Reading the G-code back' if 'gkod' in then[0] else 'Measuring tool angles')
+            if c == 0 and a[0] in ('calis.py', 'dogrula/dogrula.py', 'lean.py'): s.col.blockSignals(True); s.col.setChecked(False); s.col.blockSignals(False)      # face colours hide the path
             s.load(); s.statusBar().showMessage((what+(' finished. Files are in '+os.path.join('YOL', 'cikti') if 'G-code' in what and c == 0 else ' finished.' if c == 0 else ' FAILED. Do not use the G-code files.' if 'G-code' in what else ' stopped with a problem, see the safety check.')))
         s.proc.readyRead.connect(out); s.proc.finished.connect(end); s.proc.start(sys.executable, [os.path.join(K, a[0])]+a[1:])
 
 
 if __name__ == '__main__':
     sys.modules['app'] = sys.modules['__main__']
-    q = W.QApplication(sys.argv); w = App(next((a for a in sys.argv[1:] if not a.startswith('-') and os.path.exists(os.path.join(ROOT, 'ORTAK', 'plan', a+'.plan.json'))), 'K1')); w.show(); w.raise_(); w.activateWindow()
+    q = W.QApplication(sys.argv); light(q); w = App(next((a for a in sys.argv[1:] if not a.startswith('-') and os.path.exists(os.path.join(ROOT, 'ORTAK', 'plan', a+'.plan.json'))), 'K1')); w.show(); w.raise_(); w.activateWindow()
     if '--shot' in sys.argv:
         f = sys.argv[sys.argv.index('--shot')+1]; [q.processEvents() for _ in range(20)]; w.grab().save(f+'_inch.png'); w.unit.setCurrentText('mm'); w.ot.selectRow(1); [q.processEvents() for _ in range(20)]; w.grab().save(f+'_mm.png'); sys.exit()
     sys.exit(q.exec())

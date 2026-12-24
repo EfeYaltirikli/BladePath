@@ -14,7 +14,7 @@ KAPAN = 4.      # akış uçlarında turların kapanma sıkılığı: büyüdük
 class Hucre:
     def __init__(s, k, fc, ara):
         """fc: kanadın orta açısı (0 ya da ara kanat için p/2)"""
-        s.k, s.fc = k, fc; g = k.agk; m, f, h = k.ters(g.T.mean(1)); f = (f-fc+np.pi) % (2*np.pi)-np.pi; p = k.p/2 if ara else k.p; et = np.isin(g.etiket[g.Y], ['kanat', 'ara_kanat', 'kanat_kenari', 'kanat_ucu', 'kok_dolgu']); f = s.butunle(g, et, m, f); own = np.abs(f) < .5*p; yak = (np.abs(f) < 1.7*k.p) & ~own
+        s.k, s.fc = k, fc; g = k.agk; m, f, h = k.ters(g.T.mean(1)); f = (f-fc+np.pi) % (2*np.pi)-np.pi; p = k.p/2 if ara else k.p; et = np.isin(g.etiket[g.Y], ['kanat', 'ara_kanat', 'kanat_kenari', 'kanat_ucu', 'kok_dolgu']); f = s.butunle(g, et, m, f); own = np.abs(f) < .5*p; yak = (np.abs(f) < 2.6*k.p) & ~own
         s.own, s.oth = (type(g)(g.V, g.F[q & et], g.Y[q & et], g.etiket) for q in (own, yak)); q = own & et; s.m0, s.m1 = np.percentile(m[q], [.2, 99.8]); s.adim = p; s.kom = {}
         for z in (-1, 1): y = yak & et & (np.abs(f-z*p) < .35*p); a, b = np.percentile(m[y], [.2, 99.8]) if y.any() else (s.m0, s.m1); s.kom[z] = (a+.04, b-.04)      # komşu kanadın gerçekten bulunduğu aralık (ara kanat geride başlar)
 
@@ -30,12 +30,20 @@ class Hucre:
         f[q] = y; return f
 
     def kat(s, sfn, R0, uc, U, Rmin=0., N=480, n=(300, 520)):
+        """önce dar pencere; tur eksikse geniş pencere (çok burulan kanatta akış ucundaki tur yana kayar, dar pencereden taşınca kanal ortası işlenmeden kalıyordu)"""
+        L = s.kat_(sfn, R0, uc, U, Rmin, N, n); eksik = [q for q, c in zip(U, L) if c is None or q in s.kucuk]
+        if not eksik: return L
+        a = s.kucuk, s.dar; L2 = s.kat_(sfn, R0, uc, U, Rmin, N, (n[0], int(n[1]*2.4/1.3)), 2.4); e2 = [q for q, c in zip(U, L2) if c is None or q in s.kucuk]
+        if len(e2) < len(eksik): return L2
+        s.kucuk, s.dar = a; return L
+
+    def kat_(s, sfn, R0, uc, U, Rmin, N, n, gen=1.3):
         """U değerleri için turlar: [(N,2) m,f ya da None]; uc = (m başı, m sonu): u = 0,5 turunun akış yönünde ulaşacağı yerler.
         Dar yerde istenen pay sığmazsa pay iki kanat arasında eşit inceltilir (yarıçap Rmin'in altına inmez); s.dar = bulunan en küçük yarıçap"""
         k = s.k; L = k.LH; e0 = min(uc[0], s.m0-(R0+.15)/L); a = e0-(s.m0-e0-R0/L)/KAPAN
         if uc[1] > s.m1-.5*R0/L: e1 = max(uc[1], s.m1+(R0+.15)/L); b = e1+(e1-s.m1-R0/L)/KAPAN
         else: b = uc[1]+2*R0/L
-        M = np.linspace(max(a, -k.uzat+.01), min(b, 1+k.uzat-.01), n[0]); F = s.fc+np.linspace(-1.3, 1.3, n[1])*k.p; A, B = np.meshgrid(M, F, indexing='ij'); P = k.X(A, B, sfn(A)).reshape(-1, 3)
+        M = np.linspace(max(a, -k.uzat+.01), min(b, 1+k.uzat-.01), n[0]); F = s.fc+np.linspace(-gen, gen, n[1])*k.p; A, B = np.meshgrid(M, F, indexing='ij'); P = k.X(A, B, sfn(A)).reshape(-1, 3)
         d1 = np.abs(s.own.yakin(P)[0])*np.sign(k.ag.yakin(P)[0]); d2 = np.abs(s.oth.yakin(P)[0]); x = np.minimum((A-M[0]), (M[-1]-A)).ravel()*L*KAPAN; R = np.clip(.5*(d1+d2)-.1, Rmin, R0); g1, g2 = d1-R, np.minimum(d2-R, x); s.dar = R.reshape(A.shape), (M, F)
         u = np.where(g1 <= 0, g1, g1/np.maximum(g1+np.maximum(g2, 0), 1e-9)); u = np.where((g1 > 0) & (g2 <= 0), 1., u).reshape(A.shape); c0 = np.c_[np.linspace(s.m0+.02, s.m1-.02, 60), np.full(60, s.fc)]; out = []; ko = np.vstack([np.c_[np.linspace(*s.kom[z], 60), np.full(60, s.fc+z*s.adim)] for z in (-1, 1)]); cg = contour_generator(F, M, u); s.kucuk = {}
         def bul(q):

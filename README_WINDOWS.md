@@ -19,7 +19,7 @@ py -m PyInstaller --noconfirm --onedir --console --name BladePath --python-optio
 ```
 The program is `dist\BladePath\BladePath.exe`. Leave it there: it uses the files in this folder. For a desktop icon make a shortcut. `dist\BladePath\BladePath.exe --test` repeats the test with the exe.
 
-**Updates:** replace the files in this folder. Build again only if the update says so.
+**Updates:** close the program and copy the new files **over** this folder (Replace files). Do not delete the old folder first: your own parts are in `ORTAK\plan`, `ORTAK\parca`, `YOL\veri` and `YOL\cikti`. After an update press **Generate toolpath** again; old paths keep the old errors. Build again only if the update says so.
 
 If a step fails, send its last lines, or `selftest_report.txt`. They contain no company data as long as only the sample wheel was used.
 

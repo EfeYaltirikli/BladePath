@@ -6,6 +6,8 @@ from scipy.ndimage import gaussian_filter
 from PySide6 import QtCore, QtWidgets as W
 import fastcut, paths, stok, takim
 
+CELLS = 5e7                                            # most cells for the view away from the blade being cut; a large wheel gets coarser cells
+
 
 class Player(W.QWidget):
     def __init__(s, app):
@@ -17,7 +19,9 @@ class Player(W.QWidget):
 
     # ---- data
     def load(s):
-        a = s.app; n = a.part.currentText(); j = a.yol; d = a.d; f = os.path.join(paths.DATA, '%s.izgara_%.3f.pkl' % (n, j.get('torna_payi', 0))); al = pickle.load(open(f, 'rb')); st = stok.Stok(al, j['stok'], j['simetri']); g = st.G.shape; ax = [st.o[i]+np.arange(g[i])*st.h for i in range(3)]; al0 = os.path.join(paths.DATA, n+'.izgara_0.pkl'); al0 = pickle.load(open(al0, 'rb')) if os.path.exists(al0) else al; X = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); dis = al0(X).reshape(g); s.tip = (al(X) <= 0).reshape(g) & (dis > .1); s.far = dis > .13; m = np.load(j['ag']); s.part = pv.PolyData(m['V'], np.c_[np.full(len(m['F']), 3), m['F']]); st.G |= s.tip.astype(np.uint8); s.st = st; s.G0 = st.G.copy(); s.plan = json.load(open(a.planf())); T = {t['id']: t for t in s.plan['takimlar']}; s.ops = []
+        a = s.app; n = a.part.currentText(); j = a.yol; d = a.d; f = os.path.join(paths.DATA, '%s.izgara_%.3f.pkl' % (n, j.get('torna_payi', 0))); al = pickle.load(open(f, 'rb')); p = np.array(j['stok']); st = stok.Stok(al, j['stok'], j['simetri'], max(.25, (4*p[:, 0].max()**2*np.ptp(p[:, 1])/CELLS)**(1/3))); g = st.G.shape; ax = [st.o[i]+np.arange(g[i])*st.h for i in range(3)]; al0 = os.path.join(paths.DATA, n+'.izgara_0.pkl'); al0 = pickle.load(open(al0, 'rb')) if os.path.exists(al0) else al; s.tip, s.far = np.zeros(g, bool), np.zeros(g, bool); Y = np.stack(np.meshgrid(ax[1], ax[2], indexing='ij'), -1).reshape(-1, 2)
+        for k, x in enumerate(ax[0]): X = np.c_[np.full(len(Y), x), Y]; dis = al0(X).reshape(g[1:]); s.tip[k] = (al(X) <= 0).reshape(g[1:]) & (dis > .1); s.far[k] = dis > .13      # layer by layer: a large wheel does not fit in memory at once
+        m = np.load(j['ag']); s.part = pv.PolyData(m['V'], np.c_[np.full(len(m['F']), 3), m['F']]); st.G |= s.tip.astype(np.uint8); s.st = st; s.G0 = st.G.copy(); s.plan = json.load(open(a.planf())); T = {t['id']: t for t in s.plan['takimlar']}; s.ops = []
         for i in j['islemler']:
             k = d['op'] == i['no']; U, E, R = d['uc'][k], d['eks'][k], d['tur'][k]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(U, axis=0), axis=1)*np.where(R[1:] == 0, .06, .35*(R[1:] == 2)+1.*(R[1:] == 1)))]      # links run faster on screen
             t = takim.Takim(dict(T[i['takim']], cikma=j['takimlar'][i['takim']]['h_tutucu'])); s.ops.append((i, U, E, R, L, t))
@@ -56,10 +60,11 @@ class Player(W.QWidget):
         a = s.app
         if s.on: s.t.stop() if s.t.isActive() else s.t.start(); s.b.setText('Pause' if s.t.isActive() else 'Continue'); return
         if a.d is None or a.proc: return a.statusBar().showMessage('Generate the toolpath first.')
-        a.statusBar().showMessage('Preparing the blank…'); W.QApplication.processEvents()
+        a.statusBar().showMessage('Preparing the machining view. A large part can take a minute or more, the window does not answer meanwhile…'); s.b.setText('Preparing…'); W.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor); W.QApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents); s.b.setText('Watch machining')
         try:
             if s.ready != (a.part.currentText(), os.path.getmtime(a.path('.yol.npz'))): s.load()
-        except Exception as h: return a.statusBar().showMessage('The machining view could not be prepared: %s' % str(h)[:160])
+        except Exception as h: return a.note('The machining view could not be prepared: %s' % ('not enough memory' if isinstance(h, MemoryError) else str(h)[:160] or type(h).__name__))
+        finally: W.QApplication.restoreOverrideCursor()
         s.on = True; s.view(True); s.b.setText('Pause'); s.jump(0); s.t.start()
 
     def stop(s):

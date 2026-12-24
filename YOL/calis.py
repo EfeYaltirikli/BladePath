@@ -116,7 +116,7 @@ class Is:
                 if Y is None: continue
             ham = Y['P']; Y['P'] = s.es(Y['P'], b); C, n = yol.kanat_sarmali(s.k, e, dict(Y, P=Y['P'][::-1]) if birlik else Y, e.R0, i['ae']); C = yol.kir(C, .06 if yalniz_dolgu else .16 if i['sinif'] == 'finis' else .22)      # birlik: göbek ortasından köke, oradan kanada (hep eş yönlü)
             if birlik: m = s.k.ters(C)[0]; w = np.clip(yol.gaussian_filter1d((((m > 0) & (m < 1)) | (s.k.agk.yakin(C)[0] < e.R0+.1)).astype(float), 5)*2-1, 0, 1)[:, None]; C = eksen.it(s.k.ag, C+w*(eksen.it(s.k.ag, C, e.R0, 12, True)-C), e.R0)
-            else: C = eksen.it(s.k.ag, C, e.R0, 12, True)
+            else: C = yol.yana_yasla(s.k.ag, C, e.R0)
             C = s.kenardan_kaldir(C, e.R0); C, D, iyi, kop = s.isle(i, t, pay, C, True, birlik); C, D, iyi, kop = s.surekli(i, t, pay, C, D)
             if i['tip'] == 'kanat_finis': s.devret(i, b, dict(Y, P=ham), C, e)      # yükseklikler HAM sırada saklanır: es() yönü çevirirse kanadın iki yanı karışmasın
             cik.append((C, D, iyi, kop))
@@ -154,7 +154,7 @@ class Is:
             w = yay(np.vstack([P[0], P[0][:1]]))[-1]/N; Rb = max(q.R for q in s.tk.values()); dv = maximum_filter1d(np.asarray(dv, float), 2*int(np.ceil(1.6*max(Rb-e.R0, 0)/w))+1, mode='wrap')
         ust = np.asarray(dv)+(float(i.get('bindirme', s.ORTUSME))*i['ae'] if i['sinif'] == 'finis' else 0.); js = np.array([np.interp(ust[c], h[:, c]+1e-6*np.arange(J), np.arange(J)) for c in range(N)]); js = np.maximum(yol.gaussian_filter1d(js, 3, mode='wrap'), 2.); u = np.linspace(0, 1, 26)[:, None]*js; a = np.minimum(u.astype(int), J-2); w = (u-a)[..., None]; c = np.arange(N); P = P[a, c]*(1-w)+P[a+1, c]*w; mf = Y['mf'][0]
         if birlik:
-            fn = lambda m: e.kat(m, 0*m); o = (e.R0+1.2)/s.k.LH; L = s.huc()[b].kat(fn, e.R0, (-o, 1+o), (.04, .1, .17, .25, .33, .41, .48, .55), e.R0, N=N); L = [q for q in L if q is not None][::-1]
+            fn = lambda m: e.kat(m, 0*m); o = (e.R0+1.2)/s.k.LH; L = s.huc()[b].kat(fn, e.R0, (-o, 1+o), (.04, .1, .17, .25, .33, .41, .48, .55), e.R0, N=N); s.orta_acik(i, b, L); L = [q for q in L if q is not None][::-1]
             if len(L) < 3: s.not_(i, 'kanat %d: göbek turu kapanmadı' % b); return None
             E = np.array([s.k.X(q[:, 0], q[:, 1], fn(q[:, 0])) for q in L])
         else: son = Yb['mf'][0]; q = np.array([mf+x*(son-mf) for x in np.linspace(1, 0, 9)[:-1]]); E = s.k.X(q[..., 0], q[..., 1], e.kat(q[..., 0], 0*q[..., 0])); E = eksen.it(s.k.ag, E.reshape(-1, 3), e.R0, 12, True).reshape(E.shape)
@@ -257,11 +257,15 @@ class Is:
                 C = tur.katlari_bagla(q); C = yol.gaussian_filter1d(C, 1.4, axis=0, mode='nearest'); C = eksen.it(k.ag, C, R+.12); C, D, _, _ = s.isle(i, t, .1, yol.kir(C, .25), False); z = s.surekli(i, t, .1, C, D); cik.append(z); r = s.rapor[i['no']]; r['olculen_pay'] = round(min(r.get('olculen_pay', 9.), float(k.ag.yakin(z[0])[0].min())-R), 3)
         return cik
 
+    def orta_acik(s, i, b, L):
+        """komşu iki kanadın turları kanal ortasında buluşmuyorsa sessiz kalma"""
+        if L[-1] is None or .55 in s.huc()[b].kucuk: s.not_(i, 'WARNING blade %d: the hub loops do not meet in the middle of the channel, a strip of stock stays there' % b); s.log('WARNING: item %d leaves a strip of stock in the middle of the channel' % i['no'])
+
     def gobek_tur(s, i, pay):
         """göbek: kökten kanal ortasına kesintisiz sarmal; komşu kanadın sarmalıyla orta çizgide buluşur"""
         t = s.tk[i['takim']]; k = s.k; e = s.ek(i['takim'], pay); fn = lambda m: e.kat(m, 0*m); cik = []; o = (e.R0+.3)/k.LH
         for b, hc in enumerate(s.huc()):
-            L = hc.kat(fn, e.R0+.02, (-o, 1+o), (0, .08, .16, .25, .33, .41, .48, .55), e.R0); q = hc.sarmal(fn, L, i['ae'], True) if L[0] is not None else None
+            L = hc.kat(fn, e.R0+.02, (-o, 1+o), (0, .08, .16, .25, .33, .41, .48, .55), e.R0); s.orta_acik(i, b, L); q = hc.sarmal(fn, L, i['ae'], True) if L[0] is not None else None
             if q is None: s.not_(i, 'kanat %d: göbek turu kapanmadı' % b); continue
             P = yol.kir(s.es(q[0][None], b, True)[0], .2); m = k.ters(P)[0]; w = np.clip(yol.gaussian_filter1d(((m > 0) & (m < 1)).astype(float), 3)*2-1, 0, 1)[:, None]; P2 = eksen.it(k.ag, P, e.R0, 12, True); P = eksen.it(k.ag, P+w*(P2-P), e.R0)
             for _ in range(3): P = eksen.it(k.ag, yol.kir(P, .2), e.R0)
@@ -484,7 +488,7 @@ def calistir(ad, nolar=None, cik=None, plan=None):
         else:
             s.log('Operation %d of %d (item %d, tool %s)' % (plan['islemler'].index(i)+1, len(plan['islemler']), i['no'], i['takim'])); y = s.islem(i); np.savez_compressed(f+'.tmp.npz', G=s.malz.G, rapor=json.dumps(s.rapor.get(i['no'], {}), ensure_ascii=False), devir=json.dumps(getattr(s, 'devir', {})), **(dict(zip('UAFT', y)) if y else {})); os.replace(f+'.tmp.npz', f)
         if y is None: continue
-        P.append(y+(np.full(len(y[0]), i['no'], np.int32),)); isl.append(dict(no=i['no'], tip=i['tip'], takim=i['takim'], n=i['n'], pay=round(min(i['kalan_pay'], i.get('kalan_pay_dip', .5), s.kesen_pay(y, s.tk[i['takim']])), 3) if i['tip'] in ('paket', 'kenar_ac') else i['kalan_pay'], pay_kanat=i['kalan_pay'], sinif=i['sinif'], yontem=i.get('yontem')))
+        P.append(y+(np.full(len(y[0]), i['no'], np.int32),)); isl.append(dict(no=i['no'], tip=i['tip'], takim=i['takim'], n=i['n'], vf=i['vf'], fz=i.get('fz'), z=s.tk[i['takim']].z, pay=round(min(i['kalan_pay'], i.get('kalan_pay_dip', .5), s.kesen_pay(y, s.tk[i['takim']])), 3) if i['tip'] in ('paket', 'kenar_ac') else i['kalan_pay'], pay_kanat=i['kalan_pay'], sinif=i['sinif'], yontem=i.get('yontem')))
     eski = sorted((q for q in (os.path.join(ob, x) for x in os.listdir(ob)) if q not in kul), key=os.path.getmtime)
     for q in eski[:-60]: os.remove(q)                                                   # yalnız kendi önbellek dosyaları; son 60 kalır
     atlanan = [i['no'] for i in plan['islemler'] if (not nolar or i['no'] in nolar) and i['no'] not in [q['no'] for q in isl] and i['tip'] != 'kenar_finis' and not (i['tip'] == 'dis_cap' and any('dış çap işlenmiyor' in q for q in s.rapor.get(i['no'], {}).get('not', [])))]
