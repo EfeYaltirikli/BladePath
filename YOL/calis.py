@@ -87,10 +87,17 @@ class Is:
         if s.cap5 and s.pay_t > 1e-6 and any(i['tip'] == 'dis_cap' for i in L):              # takım dikken tutucu burnu ham parçanın üstünden geçmeli
             H = np.array(s.stok); r = H[:, 0].max()-s.pay_t+t['D']/2-takim.Takim(dict(t)).burun/2-1.3; alt = max(alt, float(H[H[:, 0] > r, 1].max()+2.2+t['R'])) if (H[:, 0] > r).any() else alt; ust = max(ust, alt+1)
         a, b = alt, ust
+        def ham_ara(c):
+            """tutucunun tornalı ham parçaya en yakın yeri, mm (kesilmemiş malzeme; denetçi en az 1 ister)"""
+            if nokta[0] is None: olmaz(c)
+            C, D = nokta[0]; T = takim.Takim(dict(t, cikma=c)); g = T.gov[T.gov[:, 2] == 2]; X = C[:, None]+(g[:, 0]-T.R)[None, :, None]*D[:, None]; B, r0, z0, q = s.malz.zarf.p; fr = np.clip((np.hypot(X[..., 0], X[..., 1])-r0)/q, 0, B.shape[0]-1.001).astype(int); fz = np.clip((X[..., 2]-z0)/q, 0, B.shape[1]-1.001).astype(int); return float((B[fr, fz]-g[:, 1]).min())
         if hazir: a = b = hazir['b']
         elif olmaz(a) <= hed: b = a
         while b-a > 1.: c = (a+b)/2; a, b = (a, c) if olmaz(c) <= hed else (c, b)
-        if not hazir: os.makedirs(os.path.dirname(y), exist_ok=True); json.dump(dict(b=float(b)), open(y, 'w'))
+        if not hazir:
+            uzun = max(ust, b*1.1)
+            while b*1.1 < uzun and ham_ara(np.ceil(b*1.1)) < 2.5: b += 1.                  # eksen yolda kuraldan biraz ayrılır: 1 yerine 2,5 mm istenir
+            os.makedirs(os.path.dirname(y), exist_ok=True); json.dump(dict(b=float(b)), open(y, 'w'))
         enk = float(np.ceil(b)); c = float(t.get('cikma') or np.ceil(b*1.1)); T = takim.Takim(dict(t, cikma=c)); f = T.esneme(); s.cikma[t['id']] = dict(en_kisa=enk, kullanilan=c, sehim_um_10N=round(f*1e4, 1)); s.log('Tool', t['id'], 'shortest safe stick-out %.0f mm, used %.0f mm, bends %.1f um at 10 N' % (enk, c, f*1e4), '' if c >= enk else 'WARNING: shorter than the safe length, the holder may hit'); return T
 
     def ek(s, t, pay):
@@ -106,7 +113,7 @@ class Is:
 
     # ---- kanat / dolgu
     def kanat(s, i, pay, yalniz_dolgu=False, onceki=None):
-        t = s.tk[i['takim']]; e = s.ek(i['takim'], pay); cik = []; birlik = i['tip'] == 'kok_gobek_finis'
+        t = s.tk[i['takim']]; e = s.ek(i['takim'], pay); cik = []; birlik = i['tip'] == 'kok_gobek_finis'; sat = []
         for b, Y in enumerate(s.yz(i['takim'], pay)):
             if Y is None: s.not_(i, 'kanat %d: takım kanala sığmıyor' % b); continue
             Y = dict(Y)
@@ -114,13 +121,77 @@ class Is:
             if yalniz_dolgu:
                 Y = s.dolgu_yuzeyi(i, Y, onceki[b], e, b, birlik)
                 if Y is None: continue
+                if s.kanal_boyu(i): sat.append((b, Y['P'])); continue
             ham = Y['P']; Y['P'] = s.es(Y['P'], b); C, n = yol.kanat_sarmali(s.k, e, dict(Y, P=Y['P'][::-1]) if birlik else Y, e.R0, i['ae']); C = yol.kir(C, .06 if yalniz_dolgu else .16 if i['sinif'] == 'finis' else .22)      # birlik: göbek ortasından köke, oradan kanada (hep eş yönlü)
             if birlik: m = s.k.ters(C)[0]; w = np.clip(yol.gaussian_filter1d((((m > 0) & (m < 1)) | (s.k.agk.yakin(C)[0] < e.R0+.1)).astype(float), 5)*2-1, 0, 1)[:, None]; C = eksen.it(s.k.ag, C+w*(eksen.it(s.k.ag, C, e.R0, 12, True)-C), e.R0)
             else: C = yol.yana_yasla(s.k.ag, C, e.R0)
             C = s.kenardan_kaldir(C, e.R0); C, D, iyi, kop = s.isle(i, t, pay, C, True, birlik); C, D, iyi, kop = s.surekli(i, t, pay, C, D)
             if i['tip'] == 'kanat_finis': s.devret(i, b, dict(Y, P=ham), C, e)      # yükseklikler HAM sırada saklanır: es() yönü çevirirse kanadın iki yanı karışmasın
             cik.append((C, D, iyi, kop))
-        return cik
+        return cik+(s.kanal_paslari(i, t, pay, e, sat, True, birlik) if sat else [])
+
+    def kanal_boyu(s, i):
+        """göbek ve kök pasları kanadın çevresinde mi dönsün, kanal boyunca ileri geri mi gitsin. i['gobek_yolu']: 'kanat' / 'kanal' / yoksa kendisi seçer:
+        burulmuş kanadın ucu göbeğin üstüne sarkıyorsa takım kanadın kenarını dönerken bir yandan öbür yana geçemez (Efe, 24.12), o parçada kanal boyunca gider"""
+        q = i.get('gobek_yolu') or s.plan.get('gobek_yolu')
+        if q in ('kanat', 'kanal'): return q == 'kanal'
+        if not hasattr(s, '_sark'): s._sark = s.sarkma()
+        s.rapor.setdefault(i['no'], {})['sarkma'] = round(s._sark, 2); return s._sark > .2
+
+    def sarkma(s):
+        """kanat kökünün iki ucunun (giriş, firar) çevresinde, göbekten uca giden yön kanada çarpıyor mu: çarpan yerlerin oranı (büyüğü)"""
+        t = min(s.tk.values(), key=lambda q: q.R); e = s.ek([a for a, q in s.tk.items() if q is t][0], 0.); h = yol.Isleyici(s.k, s.al, t, 0., e); en = 0.
+        for b in range(len(s.mrk)):
+            fn = lambda m: e.kat(m, 0*m); o = (e.R0+1.2)/s.k.LH; L = s.huc()[b].kat(fn, e.R0+.02, (-o, 1+o), (.04, .1, .17), e.R0, N=240)
+            for q in L:
+                if q is None: continue
+                C = s.k.X(q[:, 0], q[:, 1], fn(q[:, 0])); D = h.kanal_ekseni(C, q[:, 0], q[:, 1]); en = max(en, float((h.en_az(h.olc3(C, D)) < 0).mean()))
+        return en
+
+    def erisilen(s, i, t, pay, L, ad=.5, adim=np.radians(9.)):
+        """Pas uçları kanadın kenarını biraz döner; kanat oraya sarkıyorsa o kanaldan hiçbir takım yönü sığmaz. Pasın ortasından uca doğru, birbirine yakın sığan yönlerin zinciri izlenir; zincirin bittiği yerde pas kesilir (öbür kanalın pası karşıdan gelir)"""
+        e = s.ek(i['takim'], pay); h = yol.Isleyici(s.k, s.al, t, pay, e); Y = eksen.yonler(900, e.bmax); K = (Y @ Y.T > np.cos(adim)).astype(np.float32); bas, son = [], []
+        for q in L:
+            g = yay(q); u = np.arange(0, g[-1]+ad, ad); c = yol.ornek(q, np.clip(u/g[-1], 0, 1)); c = eksen.it(s.k.ag, c, e.R0); n = len(c); E = eksen._tara2(np.ascontiguousarray(c), np.ascontiguousarray(np.broadcast_to(Y, (n,)+Y.shape)), t.govk, t.uc, t.R, e.pg, s.al.p, s.bag.p, pay, -.05) >= .02; o = n//2-n//8+int(np.argmax(E[n//2-n//8:n//2+n//8+1].sum(1))); uc = []
+            for d in (-1, 1):
+                x = E[o].astype(np.float32); z = o
+                while 0 <= z+d < n:
+                    x = ((K @ x > 0) & E[z+d]).astype(np.float32)
+                    if x.sum() < 3: break
+                    z += d
+                uc.append(min(z*ad/g[-1], 1.) if 0 <= z+d < n else float(d > 0))
+            bas.append(uc[0]*g[-1]); son.append((1-uc[1])*g[-1])
+        from scipy.ndimage import maximum_filter1d
+        bas, son = (yol.gaussian_filter1d(maximum_filter1d(np.array(q)+.5*(np.array(q) > 0), 5, mode='nearest'), 1.5, mode='nearest') for q in (bas, son)); r = s.rapor.setdefault(i['no'], {}); r['kirpilan_mm'] = round(max(r.get('kirpilan_mm', 0), float(bas.max()), float(son.max())), 1); out = []
+        if max(bas.max(), son.max()) > 1 and not any('blade edge' in q for q in r.get('not', [])): s.not_(i, 'NOTE: the blade edge hangs over the hub; passes there stop up to %.1f mm early where no tool angle fits, the next channel reaches in from the other side. Check Stock left.' % max(bas.max(), son.max()))
+        for q, a, b in zip(L, bas, son):
+            g = yay(q); v = np.linspace(a, g[-1]-b, max(20, int((g[-1]-a-b)/.15)))
+            if g[-1]-a-b > 2: out.append(yol.ornek(q, v/g[-1]))
+        return out
+
+    def kanal_paslari(s, i, t, pay, e, sat, pale, birlik):
+        """sat: [(kanat no, satırlar (J,N,3))]; satır 0 kanal ortası (ya da en dış), son satır kanadın üstü; sütun 0 firar, N/2 giriş. Her kanalda bir kanadın kökünden ortaya, ortadan öbür kanadın köküne ileri geri"""
+        S = dict(sat); k = s.k; nb = len(s.mrk); cik = []
+        def yarim(b, art):
+            P = S[b]; J, N = P.shape[:2]; Q = k.ag.yakin(P.reshape(-1, 3))[1].reshape(P.shape); g = np.r_[0, np.cumsum(np.maximum(np.percentile(yol.dik_aralik(P, Q), 98.5, axis=1), 1e-4))]; n = max(2, int(np.ceil(g[-1]/i['ae']))); jj = np.interp(np.linspace(0, g[-1], n+1), g, np.arange(J)); a = np.minimum(jj.astype(int), J-2); w = (jj-a)[:, None, None]; R = P[a]*(1-w)+P[a+1]*w
+            ex = int(np.ceil(3.*e.R0/(yay(np.vstack([P[-1], P[-1][:1]]))[-1]/N))); c = np.arange(-ex, N//2+1+ex) % N if art else np.arange(N//2-ex, N+1+ex) % N; L = []
+            for q in R:
+                u = np.abs(k.agk.yakin(q)[0])-e.R0; q = q[c if np.median(u) < .5 else c[ex:len(c)-ex]]; m = k.ters(q)[0];      # yalnız köke değen paslar kenarı biraz döner
+                dl = .8/k.LH; y = ((m > -dl) & (m < 1+dl)) | (np.abs(k.agk.yakin(q)[0]) < e.R0+.05); z = np.flatnonzero(y)
+                if len(z) > 5: q = q[z[0]:z[-1]+1]; L.append(q if art else q[::-1])                       # hepsi firardan girişe
+            return s.erisilen(i, t, pay, L)
+        for a in range(nb):
+            if a not in S or (a+1) % nb not in S: continue
+            A, B = yarim(a, True), yarim((a+1) % nb, False)
+            if a+1 == nb: c, z = np.cos(k.p), np.sin(k.p); B = [q @ np.array([[c, z, 0], [-z, c, 0], [0, 0, 1.]]) for q in B]
+            for G in ([A[::-1]+B[1:]] if birlik or not pale else [A[::-1], B]):
+                Y = [G[0]]
+                for x, q in enumerate(G[1:]):
+                    q = q[::-1] if x % 2 == 0 else q; d = q[0]-Y[-1][-1]; n = max(2, int(np.linalg.norm(d)/.2)); Y += [Y[-1][-1]+d*np.linspace(0, 1, n+1)[1:-1, None], q]
+                C = yol.kir(np.vstack(Y), .1 if i['sinif'] == 'finis' else .2); m = k.ters(C)[0]; w = np.clip(yol.gaussian_filter1d((((m > 0) & (m < 1)) | (k.agk.yakin(C)[0] < e.R0+.1)).astype(float), 5)*2-1, 0, 1)[:, None]; C = eksen.it(k.ag, C+w*(eksen.it(k.ag, C, e.R0, 12, True)-C), e.R0)
+                if pale: C = s.kenardan_kaldir(C, e.R0)
+                C, D, _, _ = s.isle(i, t, pay, C, pale, pale, (s.mrk[a][1]+.1*k.p, s.mrk[a][1]+k.p/nb-.1*k.p)); cik.append(s.surekli(i, t, pay, C, D))
+        s.rapor.setdefault(i['no'], {})['yol'] = 'kanal boyunca'; return cik
 
     def devret(s, i, b, Y, C, e):
         """kanat takımının kanatta indiği yükseklik (kanat çevresindeki 720 yer için). Geri çekildiği yerler de eklenir: kök takımı yalnız orada daha yukarı çıkar"""
@@ -154,7 +225,7 @@ class Is:
             w = yay(np.vstack([P[0], P[0][:1]]))[-1]/N; Rb = max(q.R for q in s.tk.values()); dv = maximum_filter1d(np.asarray(dv, float), 2*int(np.ceil(1.6*max(Rb-e.R0, 0)/w))+1, mode='wrap')
         ust = np.asarray(dv)+(float(i.get('bindirme', s.ORTUSME))*i['ae'] if i['sinif'] == 'finis' else 0.); js = np.array([np.interp(ust[c], h[:, c]+1e-6*np.arange(J), np.arange(J)) for c in range(N)]); js = np.maximum(yol.gaussian_filter1d(js, 3, mode='wrap'), 2.); u = np.linspace(0, 1, 26)[:, None]*js; a = np.minimum(u.astype(int), J-2); w = (u-a)[..., None]; c = np.arange(N); P = P[a, c]*(1-w)+P[a+1, c]*w; mf = Y['mf'][0]
         if birlik:
-            fn = lambda m: e.kat(m, 0*m); o = (e.R0+1.2)/s.k.LH; L = s.huc()[b].kat(fn, e.R0, (-o, 1+o), (.04, .1, .17, .25, .33, .41, .48, .55), e.R0, N=N); s.orta_acik(i, b, L); L = [q for q in L if q is not None][::-1]
+            fn = lambda m: e.kat(m, 0*m); o = (e.R0+1.2)/s.k.LH; L = s.huc()[b].kat(fn, e.R0, (-o, 1+o), (.04, .1, .17, .25, .33, .41, .48)+((.5,) if s.kanal_boyu(i) else (.55,)), e.R0, N=N); s.orta_acik(i, b, L); L = [q for q in L if q is not None][::-1]
             if len(L) < 3: s.not_(i, 'kanat %d: göbek turu kapanmadı' % b); return None
             E = np.array([s.k.X(q[:, 0], q[:, 1], fn(q[:, 0])) for q in L])
         else: son = Yb['mf'][0]; q = np.array([mf+x*(son-mf) for x in np.linspace(1, 0, 9)[:-1]]); E = s.k.X(q[..., 0], q[..., 1], e.kat(q[..., 0], 0*q[..., 0])); E = eksen.it(s.k.ag, E.reshape(-1, 3), e.R0, 12, True).reshape(E.shape)
@@ -259,18 +330,23 @@ class Is:
 
     def orta_acik(s, i, b, L):
         """komşu iki kanadın turları kanal ortasında buluşmuyorsa sessiz kalma"""
-        if L[-1] is None or .55 in s.huc()[b].kucuk: s.not_(i, 'WARNING blade %d: the hub loops do not meet in the middle of the channel, a strip of stock stays there' % b); s.log('WARNING: item %d leaves a strip of stock in the middle of the channel' % i['no'])
+        if L[-1] is None or {.5, .55} & set(s.huc()[b].kucuk): s.not_(i, 'WARNING blade %d: the hub loops do not meet in the middle of the channel, a strip of stock stays there' % b); s.log('WARNING: item %d leaves a strip of stock in the middle of the channel' % i['no'])
 
     def gobek_tur(s, i, pay):
         """göbek: kökten kanal ortasına kesintisiz sarmal; komşu kanadın sarmalıyla orta çizgide buluşur"""
-        t = s.tk[i['takim']]; k = s.k; e = s.ek(i['takim'], pay); fn = lambda m: e.kat(m, 0*m); cik = []; o = (e.R0+.3)/k.LH
+        t = s.tk[i['takim']]; k = s.k; e = s.ek(i['takim'], pay); fn = lambda m: e.kat(m, 0*m); cik = []; o = (e.R0+.3)/k.LH; sat = []
         for b, hc in enumerate(s.huc()):
-            L = hc.kat(fn, e.R0+.02, (-o, 1+o), (0, .08, .16, .25, .33, .41, .48, .55), e.R0); s.orta_acik(i, b, L); q = hc.sarmal(fn, L, i['ae'], True) if L[0] is not None else None
+            L = hc.kat(fn, e.R0+.02, (-o, 1+o), (0, .08, .16, .25, .33, .41, .48, .55), e.R0); s.orta_acik(i, b, L)
+            if s.kanal_boyu(i):
+                L = hc.kat(fn, e.R0+.02, (-o, 1+o), (0, .08, .16, .25, .33, .41, .48, .5), e.R0); L = [q for q in L if q is not None][::-1]
+                if len(L) > 2: sat.append((b, np.array([k.X(q[:, 0], q[:, 1], fn(q[:, 0])) for q in L])))
+                continue
+            q = hc.sarmal(fn, L, i['ae'], True) if L[0] is not None else None
             if q is None: s.not_(i, 'kanat %d: göbek turu kapanmadı' % b); continue
             P = yol.kir(s.es(q[0][None], b, True)[0], .2); m = k.ters(P)[0]; w = np.clip(yol.gaussian_filter1d(((m > 0) & (m < 1)).astype(float), 3)*2-1, 0, 1)[:, None]; P2 = eksen.it(k.ag, P, e.R0, 12, True); P = eksen.it(k.ag, P+w*(P2-P), e.R0)
             for _ in range(3): P = eksen.it(k.ag, yol.kir(P, .2), e.R0)
             C, D, _, _ = s.isle(i, t, pay, P, False); cik.append(s.surekli(i, t, pay, C, D))
-        return cik
+        return cik+(s.kanal_paslari(i, t, pay, e, sat, False, True) if sat else [])
 
     def kenardan_kaldir(s, C, R0, h=.3):
         """dış çap ve kanat ucu önceden tornalı: oraya değmeden dön. Kaldırma, temas yönüyle SÜREKLİ artar (yüz etiketiyle açılıp kapanmaz, kenarda dalga yapmaz)"""
@@ -370,8 +446,8 @@ class Is:
         s.rapor.setdefault(i['no'], {})['nokta'] = 240*len(Y); n = 240; return [(yol.kir(c, .25),)*1+(None,)*3 for c in Y]
 
     # ---- ortak
-    def isle(s, i, t, pay, C, kapali, karma=False):
-        h = yol.Isleyici(s.k, s.al, t, pay, s.ek(i['takim'], pay)); D, b, kop = h.eksen(C, pale=kapali, karma=karma, kanal=not kapali and s.kanal_kural.get(i['no'], True)); r = s.rapor.setdefault(i['no'], {}); r['nokta'] = r.get('nokta', 0)+len(C); r['kotu'] = r.get('kotu', 0)+int((b < 0).sum()); r['kopuk'] = r.get('kopuk', 0)+int((kop & (b >= 0)).sum()); return C, D, b >= 0, kop
+    def isle(s, i, t, pay, C, kapali, karma=False, kanalda=None):
+        h = yol.Isleyici(s.k, s.al, t, pay, s.ek(i['takim'], pay)); D, b, kop = h.eksen(C, pale=kapali, karma=karma, kanalda=kanalda, kanal=not kapali and s.kanal_kural.get(i['no'], True)); r = s.rapor.setdefault(i['no'], {}); r['nokta'] = r.get('nokta', 0)+len(C); r['kotu'] = r.get('kotu', 0)+int((b < 0).sum()); r['kopuk'] = r.get('kopuk', 0)+int((kop & (b >= 0)).sum()); return C, D, b >= 0, kop
 
     def not_(s, i, m): s.rapor.setdefault(i['no'], {}).setdefault('not', []).append(m)
 
@@ -465,6 +541,24 @@ class Is:
                     if p1-p0 >= 5: cik.append((c[p0:p1], d[p0:p1])); say('kesilen_mm', g[min(p1, len(g))-1]-g[p0])
         return cik
 
+    def boy_duzelt(s, P):
+        """yol bittikten sonra: tutucu gerçek yolda ham parçaya 1,5 mm'den yakınsa takım uzatılır. Yol değişmez: uzayınca yalnız tutucu geri gider, yerine daha ince sap gelir"""
+        B, r0, z0, q = s.malz.zarf.p; no = {i['no']: i['takim'] for i in s.plan['islemler']}
+        def ara(T, L):
+            g = T.gov[T.gov[:, 2] == 2]; en = 1e9
+            for U, A in L:
+                for h, r in zip(g[:, 0], g[:, 1]):
+                    X = U+h*A; fr = np.clip((np.hypot(X[:, 0], X[:, 1])-r0)/q, 0, B.shape[0]-1.001).astype(int); fz = np.clip((X[:, 2]-z0)/q, 0, B.shape[1]-1.001).astype(int); en = min(en, float((B[fr, fz]-r).min()))
+            return en
+        for t in s.plan['takimlar']:
+            L = [(p[0], p[1]) for p in P if no[int(p[4][0])] == t['id']]
+            if not L or t['id'] not in s.cikma: continue
+            d = s.cikma[t['id']]; c0 = c = d['kullanilan']
+            while c < c0+80 and ara(takim.Takim(dict(t, cikma=c)), L) < 1.5: c += 1.
+            if c == c0: continue
+            if t.get('cikma'): s.log('Tool', t['id'], 'WARNING: with your stick-out of %.0f mm the holder reaches the uncut blank; %.0f mm is needed' % (c0, c)); d['gereken'] = c; continue
+            T = takim.Takim(dict(t, cikma=c)); f = T.esneme(); s.tk[t['id']] = T; d.update(en_kisa=c, kullanilan=c, sehim_um_10N=round(f*1e4, 1)); s.log('Tool', t['id'], 'stick-out raised from %.0f to %.0f mm: the holder would reach the uncut blank. It now bends %.1f um at 10 N' % (c0, c, f*1e4))
+
     def sure(s, U, F, T): d = np.r_[0, np.linalg.norm(np.diff(U, axis=0), axis=1)]; return float((d[F > 0]/F[F > 0]).sum()+d[F == 0].sum()/15000)
 
     def kisa(s, w, p, a, t, pay, enuzun=9.):
@@ -482,7 +576,7 @@ def calistir(ad, nolar=None, cik=None, plan=None):
     zincir = ozet(s.imza, kod) if kod else ozet(s.imza); ob = os.path.join(K, 'veri', 'islem'); os.makedirs(ob, exist_ok=True); kul = []
     for i in plan['islemler']:
         if nolar and i['no'] not in nolar: continue
-        zincir = ozet(zincir, i, s.tk[i['takim']].json(), zones.for_op(plan, i['no'])); f = os.path.join(ob, zincir+'.npz'); kul.append(f)             # önceki işlemler de anahtarın içinde: stok onlara bağlı
+        zincir = ozet(zincir, i, plan.get('gobek_yolu'), s.tk[i['takim']].json(), zones.for_op(plan, i['no'])); f = os.path.join(ob, zincir+'.npz'); kul.append(f)             # önceki işlemler de anahtarın içinde: stok onlara bağlı
         if os.path.exists(f) and i['no'] not in yeni:
             d = np.load(f, allow_pickle=False); s.malz.G = d['G']; s.rapor[i['no']] = json.loads(str(d['rapor'])); s.devir = {int(a): v for a, v in json.loads(str(d['devir'])).items()}; y = tuple(d[q] for q in 'UAFT') if 'U' in d else None; s.log(i['no'], i['tip'], 'önbellekten')
         else:
@@ -493,6 +587,7 @@ def calistir(ad, nolar=None, cik=None, plan=None):
     for q in eski[:-60]: os.remove(q)                                                   # yalnız kendi önbellek dosyaları; son 60 kalır
     atlanan = [i['no'] for i in plan['islemler'] if (not nolar or i['no'] in nolar) and i['no'] not in [q['no'] for q in isl] and i['tip'] != 'kenar_finis' and not (i['tip'] == 'dis_cap' and any('dış çap işlenmiyor' in q for q in s.rapor.get(i['no'], {}).get('not', [])))]
     if atlanan: s.log('UYARI: yolu ÇIKMAYAN işlemler', atlanan)
+    s.boy_duzelt(P)
     cik = cik or os.path.join(K, 'cikti'); os.makedirs(cik, exist_ok=True); U, A, F, T, O = [np.concatenate([p[q] for p in P]) for q in range(5)]; np.savez_compressed(os.path.join(cik, ad+'.yol.npz'), uc=U, eks=A, vf=F, tur=T, op=O); R = max(q[0] for q in s.stok)
     json.dump(dict(surum=1, torna_payi=s.pay_t, parca=ad, ag=os.path.abspath(os.path.join(K, 'veri', ad+'.ag.npz')), simetri=S, emniyet=dict(r=float(R+5), z=float(max(s.ag.V[:, 2].max(), s.stok[-1][1])+6)), stok=s.stok, baglama=s.bagpoli, takimlar={q: t.json() for q, t in s.tk.items()}, islemler=isl, rapor=s.rapor, cikma=s.cikma, atlanan=atlanan), open(os.path.join(cik, ad+'.yol.json'), 'w'), ensure_ascii=False, indent=1); return s, P
 

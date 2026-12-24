@@ -31,6 +31,10 @@ If the package `cadquery-ocp` (without `-novtk`) is installed in the same Python
 3. Check the coloured faces: blades red, hub grey-blue, root fillets purple. If they are wrong, stop there.
 4. **Generate toolpath**, then **Verify**. G-code unlocks only after the check passes.
 
+**If the path looks distorted:** choose Colour by > "Blade shape check, 20 sections" (or 30). Red means a bump or step in the CAD blade of roughly 0.2 mm or more on a small wheel, 0.4 mm on a 300 mm wheel. 20 sections see small bumps better. "Hub and root passes" can be set to go back and forth between two blades or around each blade; Automatic chooses for twisted blades whose tip hangs over the hub.
+
+**Known limit:** on large wheels (about 300 mm) the internal triangle model can be off by about 0.05 mm, and the safety check may then refuse the part as not evenly spaced.
+
 Opening a STEP only reads the part and prepares the items. The path is calculated when you press **Generate toolpath**. The bottom line shows the step and the time.
 
 **If opening takes long,** simplify a copy of the model in CAD: keep the hub, all blades (and splitters), the root fillets and the bore; remove bolt and balance holes, threads, text and small chamfers. Never export only the blades: without the hub no path can be calculated.

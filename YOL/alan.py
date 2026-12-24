@@ -158,9 +158,8 @@ def oku1(x, y, z, G, o, h, dil, Rd, z0, z1):
         if k != 0: c, s = np.cos(k*a), np.sin(k*a); x, y = c*x+s*y, -s*x+c*y
     fx, fy, fz = (x-o[0])/h, (y-o[1])/h, (z-o[2])/h; i, j, k = int(np.floor(fx)), int(np.floor(fy)), int(np.floor(fz))
     if i < 0 or j < 0 or k < 0 or i >= G.shape[0]-1 or j >= G.shape[1]-1 or k >= G.shape[2]-1:
-        r = np.sqrt(x*x+y*y)-Rd; dz = max(z0-z, z-z1)
-        if r > 0 and dz > 0: return np.sqrt(r*r+dz*dz)
-        return max(r, dz)
+        r = np.sqrt(x*x+y*y)-Rd; dz = max(z0-z, z-z1); e = np.sqrt(r*r+dz*dz) if r > 0 and dz > 0 else max(r, dz); p, q, n = min(max(fx, 0.), G.shape[0]-1.001), min(max(fy, 0.), G.shape[1]-1.001), min(max(fz, 0.), G.shape[2]-1.001)      # en yakın ızgara değeri eksi oraya olan yol da alt sınırdır
+        t = np.sqrt((fx-p)**2+(fy-q)**2+(fz-n)**2)*h; fx, fy, fz = p, q, n; i, j, k = int(p), int(q), int(n); u, v, w = p-i, q-j, n-k; return max(e, ((G[i, j, k]*(1-w)+G[i, j, k+1]*w)*(1-v)+(G[i, j+1, k]*(1-w)+G[i, j+1, k+1]*w)*v)*(1-u)+((G[i+1, j, k]*(1-w)+G[i+1, j, k+1]*w)*(1-v)+(G[i+1, j+1, k]*(1-w)+G[i+1, j+1, k+1]*w)*v)*u-t)
     u, v, w = fx-i, fy-j, fz-k
     return ((G[i, j, k]*(1-w)+G[i, j, k+1]*w)*(1-v)+(G[i, j+1, k]*(1-w)+G[i, j+1, k+1]*w)*v)*(1-u)+((G[i+1, j, k]*(1-w)+G[i+1, j, k+1]*w)*(1-v)+(G[i+1, j+1, k]*(1-w)+G[i+1, j+1, k+1]*w)*v)*u
 
@@ -176,12 +175,12 @@ HUCRE = 1.5e8                                          # most grid cells (4 byte
 
 
 class Alan:
-    """Bir dilimin (360/S) ızgarası. pay: kutunun parçanın dışına taşması."""
+    """Bir dilimin (360/S) ızgarası. pay: kutunun parçanın dışına taşması (altta da: orada kesilince kanat kenarı en alttaysa olmayan bir duvar görülüyordu, 24.12)."""
     def __init__(s, ag, S, h=.15, pay=10.):
         V = ag.V; R = np.hypot(V[:, 0], V[:, 1]).max(); s.Rd, s.z0, s.z1 = R, V[:, 2].min(), V[:, 2].max(); Rk = R+pay; a = np.pi/S
         x0 = -h*2 if S >= 2 else -Rk; y = Rk*np.sin(min(a, np.pi/2)) if S >= 2 else Rk
-        kutu = (Rk-x0)*2*y*(s.z1-s.z0+pay); h = max(h, round((kutu/HUCRE)**(1/3), 3)); x0 = -h*2 if S >= 2 else -Rk      # large wheel: coarser grid instead of running out of memory
-        s.o = np.array([x0, -y-2*h, s.z0-3*h]); u = np.array([Rk+2*h, y+2*h, s.z1+pay]); n = np.ceil((u-s.o)/h).astype(int)+1
+        kutu = (Rk-x0)*2*y*(s.z1-s.z0+2*pay); h = max(h, round((kutu/HUCRE)**(1/3), 3)); x0 = -h*2 if S >= 2 else -Rk      # large wheel: coarser grid instead of running out of memory
+        s.o = np.array([x0, -y-2*h, s.z0-pay]); u = np.array([Rk+2*h, y+2*h, s.z1+pay]); n = np.ceil((u-s.o)/h).astype(int)+1
         s.h, s.S = h, S; s.G = _izgara(s.o, h, *[int(q) for q in n], *ag.p); X, Y, Z = np.meshgrid(*[s.o[i]+np.arange(s.G.shape[i])*h for i in range(3)], indexing='ij', sparse=True); dis = (s.G < 0) & ((X*X+Y*Y > (R+1e-6)**2) | (Z < s.z0-1e-6) | (Z > s.z1+1e-6)); s.G[dis] *= -1; s.p = (s.G, s.o, h, S, s.Rd, s.z0, s.z1)
 
     def __call__(s, P): return okun(np.ascontiguousarray(P, dtype=float).reshape(-1, 3), *s.p).reshape(np.shape(P)[:-1])

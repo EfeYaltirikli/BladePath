@@ -34,12 +34,12 @@
   "op": "kok_gobek_finis",
   "tool": "T4",
   "length_mm": 11721,
-  "rough_mm": 175.8,
-  "rough_percent": 1.5,
-  "kinks": 810,
-  "tool_swings": 1620,
+  "rough_mm": 173.9,
+  "rough_percent": 1.48,
+  "kinks": 809,
+  "tool_swings": 1551,
   "breaks": 2,
-  "worst_turn_side": 38.7,
+  "worst_turn_side": 33.3,
   "worst_kink": 80.4
  }
 ]

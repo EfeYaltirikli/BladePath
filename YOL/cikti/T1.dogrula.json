@@ -1515,15 +1515,15 @@
   "yuzey_noktasi": 46517,
   "yuzey_araligi": 0.12
  },
- "sure_s": 14.7,
+ "sure_s": 17.8,
  "sureler": {
-  "ag": 2.66,
-  "carpisma": 2.68,
+  "ag": 2.64,
+  "carpisma": 3.15,
   "zarf": 0.02,
-  "nokta_uretimi": 2.4,
-  "yuzey_dikmeleri": 1.95,
-  "malzeme_noktalari": 3.9,
-  "stok": 9.2
+  "nokta_uretimi": 3.12,
+  "yuzey_dikmeleri": 2.49,
+  "malzeme_noktalari": 5.16,
+  "stok": 11.89
  },
  "hata_payi": {
   "kesici_parca": "iki satır arası hareket dahil, ağa göre 0,0005 mm (ispatlı)",

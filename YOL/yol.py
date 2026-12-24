@@ -170,7 +170,7 @@ def yaris(k, sfn, m, a, b, ae, yon):
 # ------------------------------------------------------------------ eksen + denetim
 class Isleyici:
     """nokta dizisine eksen verir, yumuşatır, kesin denetler; geçmeyen yeri ayırır"""
-    def __init__(s, k, al, tk, pay, ek): s.k, s.al, s.tk, s.pay, s.ek = k, al, tk, pay, ek; s.R0 = tk.R+pay; s.Yd = yonler(900, ek.bmax); s.kon = np.radians([2., 4., 7., 11., 16.])
+    def __init__(s, k, al, tk, pay, ek): s.k, s.al, s.tk, s.pay, s.ek = k, al, tk, pay, ek; s.R0 = tk.R+pay; s.Yd = yonler(900, ek.bmax); s.kon = np.radians([2., 4., 7., 11., 16.]); s.alanli = False
 
     def pale_ekseni(s, C):
         """Kanat pasında istenen eksen (Efe, 22.12): takım ucu parçanın merkezine bakar (kanat boyunca durur), yüzeyden SABİT açıyla ayrılır.
@@ -191,13 +191,34 @@ class Isleyici:
         if not s.tk.kure: return sp
         d, Q, _ = k.agk.yakin(C); n = birim(C-Q); w = np.clip(1-(np.abs(d)-s.R0)/1.5, 0, 1); w = w*w*(3-2*w); sn = (n*sp).sum(1); y = n-sn[:, None]*sp; L = np.linalg.norm(y, axis=1); w = w*np.clip((L-.2)/.4, 0, 1); b = np.radians(10.)*w; return birim(np.cos(b)[:, None]*sp+np.sin(b)[:, None]*birim(y))
 
-    def eksen(s, C, m=None, f=None, t=None, pen=1.2, pale=False, kanal=False, karma=False):
+    def gobek_ekseni(s, C, m, f, t, D):
+        """Göbek pasında merkeze bakan kural burulmuş kanatta komşu kanada çarpar; her pas kendi kaçış yönünü bulunca yol dolaşır (Efe, 24.12). Kural noktaların %4'ünden çoğunda sığmıyorsa
+        bütün göbekte TEK yön alanı kullanılır: aranan çarpışmasız alan, yüzeyde komşu noktalarla (yan paslar dahil) ortalanır"""
+        i = np.arange(0, len(C), max(1, len(C)//4000)); i = i[np.abs(s.k.agk.yakin(C[i])[0]) > s.R0+.3]
+        if len(i) < 50 or (s.en_az(s.olc3(C[i], D[i])) < 0).mean() < .04: return D
+        s.alanli = True; L = yay(C); return s.duzelt(C, s.ek(m, f, t, C), L)
+
+    def duzelt(s, C, F, L, ad=.3, r=3., tur=60):
+        from scipy.sparse import coo_matrix, diags
+        from scipy.spatial import cKDTree
+        j = np.unique(np.clip(np.searchsorted(L, np.arange(0, L[-1]+ad, ad)), 0, len(L)-1)); c = C[j]; x = F[j].copy(); n = birim(c-s.k.agk.yakin(c)[1]); d = cKDTree(c).sparse_distance_matrix(cKDTree(c), r, output_type='coo_matrix'); a, z = d.row, d.col; w = np.exp(-d.data**2/2/(r/2.)**2); W = coo_matrix((w, (a, z)), (len(j),)*2).tocsr()+diags(np.full(len(j), 1e-3)); W = diags(1/np.asarray(W.sum(1)).ravel()) @ W; b = s.en_az(s.olc3(c, x))
+        for _ in range(tur):
+            g = birim(W @ x); y = np.flatnonzero(((g-x)**2).sum(1) > 1e-8)
+            if len(y) == 0: break
+            e = s.en_az(s.olc3(c[y], g[y])); o = (e >= .05) | (e >= b[y]); k = y[o]; x[k] = g[k]; b[k] = e[o]
+        return birim(np.stack([np.interp(L, L[j], x[:, z]) for z in range(3)], 1))
+
+    def eksen(s, C, m=None, f=None, t=None, pen=1.2, pale=False, kanal=False, karma=False, kanalda=None):
         k, ek = s.k, s.ek
         if m is None: m, f, q = k.ters(C)
         else: q = None
         if t is None: q = k.ters(C)[2] if q is None else q; a = ek.dip(m); t = (q-a)/(1-a)
-        duz = (pale and s.tk.kure) or kanal; D = s.pale_ekseni(C) if pale and s.tk.kure else s.kanal_ekseni(C, m, f) if kanal else ek(m, f, t, C); s.refg = 6. if duz else .3
-        if karma: w = np.clip((np.abs(k.pale.yakin(C)[0])-s.R0-.2)/1.2, 0, 1); w = (w*w*(3-2*w))[:, None]; D = birim(D*(1-w)+s.kanal_ekseni(C, m, f)*w)      # kanatta sabit açı, göbekte merkeze bakan eksen; arası yumuşak
+        if kanalda is not None: o = .5*(kanalda[0]+kanalda[1]); f = np.clip(o+(f-o+np.pi) % (2*np.pi)-np.pi, *kanalda)      # yön alanı hep bu kanaldan okunur, kanadın öbür yanına atlamaz
+        duz = (pale and s.tk.kure) or kanal; D = s.pale_ekseni(C) if pale and s.tk.kure else s.gobek_ekseni(C, m, f, t, s.kanal_ekseni(C, m, f)) if kanal else ek(m, f, t, C); s.refg = 6. if duz else .3
+        if karma: w = np.clip((np.abs(k.pale.yakin(C)[0])-s.R0-.2)/1.2, 0, 1); w = (w*w*(3-2*w))[:, None]; D = birim(D*(1-w)+s.gobek_ekseni(C, m, f, t, s.kanal_ekseni(C, m, f))*w)      # kanatta sabit açı, göbekte merkeze bakan eksen; arası yumuşak
+        if karma and s.alanli:                                                        # kanadın dibinde sabit açı da sığmıyorsa orada da aynı alan
+            i = np.arange(0, len(C), max(1, len(C)//4000)); i = i[w[i, 0] < .5]
+            if len(i) > 50 and (s.en_az(s.olc3(C[i], D[i])) < 0).mean() > .04: D = s.duzelt(C, ek(m, f, t, C), yay(C))
         D0 = D.copy(); adim = max(np.median(np.linalg.norm(np.diff(C, axis=0), axis=1)), 1e-3); sg = pen/adim; D = birim(gaussian_filter1d(D, sg, axis=0, mode='nearest'))
         Dk = D.copy(); e = s.olc3(C, D); L = yay(C); pn = 2.5
         for tur in range(5):
