@@ -2,7 +2,7 @@
 Kullanım: denetle.py <plan.json>   -> kaldı / uyarı / geçti listesi. Çıkış kodu 1 = plan geçmedi."""
 import json, math, sys
 import bilgi
-YENI = dict(paket=0, kenar_ac=1, kanat_ucu=2, kanat_yari_finis=3, kanat_finis=4, gobek_yari_finis=5, dolgu_yari_finis=6, kok_gobek_finis=7, dis_cap=8)      # surec='tek_takim' sırası (Efe, 22.12, YOL/surec.py)
+YENI = dict(paket=0, kenar_ac=1, kanat_ucu=2, kanat_yari_finis=3, kanat_finis=4, gobek_yari_finis=5, dolgu_yari_finis=6, kok_gobek_finis=7, dis_cap=8)      # surec='tek_takim' sırası (YOL/surec.py)
 DAR = .25                                                                           # yeni süreçte cep takımı dar yerde en az bu payı bırakır (surec.ball_for)
 SIRA = ['kaba', 'yari_finis', 'kanat_finis', 'gobek_finis', 'dolgu_finis']          # P01
 EKSIK_TEZGAH = ('liechti_gomill600', 'siemens_ac', 'siemens_bc', 'fanuc_ac', 'fanuc_bc')      # motor tanır (YOL/kinematik.py) ama 04_tezgahlar.json'da yok: devir ve hız sınırı BİLİNMİYOR, o maddeler atlanır
