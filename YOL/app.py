@@ -55,7 +55,7 @@ class OpenDialog(W.QDialog):
 
 class App(W.QMainWindow):
     def __init__(s, part='K1'):
-        super().__init__(); s.setWindowTitle('BladePath 0.5.8'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
+        super().__init__(); s.setWindowTitle('BladePath 0.5.9'); s.resize(1500, 900); s.setStyleSheet(CSS); s.inch = True; s.proc = None; s.new = None; s.fill = False
         b = s.addToolBar('main'); b.setMovable(False); s.part = W.QComboBox(); s.part.addItems(sorted(f[:-10] for f in os.listdir(os.path.join(ROOT, 'ORTAK', 'plan')) if f.endswith('.plan.json'))); s.part.setSizeAdjustPolicy(W.QComboBox.AdjustToContents); s.part.setMinimumWidth(130); s.unit = W.QComboBox(); s.unit.addItems(['inch', 'mm']); s.mach = W.QComboBox(); [s.mach.addItem(v, k) for k, v in MACH.items()]
         s.bt = [W.QPushButton(t) for t in ('Generate toolpath', 'Verify', 'Write G-code')]; s.bt[0].setObjectName('ana'); s.halt = W.QPushButton('Stop'); s.halt.setEnabled(False); s.halt.clicked.connect(s.stop)
         s.op = W.QPushButton('Open STEP'); s.op.clicked.connect(lambda: s.open_step()); s.col = W.QCheckBox('Face colours'); s.col.toggled.connect(lambda *_: s.load())

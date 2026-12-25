@@ -33,7 +33,7 @@ If the package `cadquery-ocp` (without `-novtk`) is installed in the same Python
 
 **If the path looks distorted:** choose Colour by > "Blade shape check, 20 sections" (or 30). Red means a bump or step in the CAD blade of roughly 0.2 mm or more on a small wheel, 0.4 mm on a 300 mm wheel. 20 sections see small bumps better. "Hub and root passes" can be set to go back and forth between two blades or around each blade; Automatic chooses for twisted blades whose tip hangs over the hub.
 
-**Known limit:** on large wheels (about 300 mm) the internal triangle model can be off by about 0.05 mm, and the safety check may then refuse the part as not evenly spaced.
+**Parts opened with 0.5.8 or older:** open the STEP file again. Since 0.5.9 large faces are read more accurately (on a 300 mm test wheel the largest error went from 0.057 mm to 0.005 mm); a part that is already in the list keeps its old surface.
 
 Opening a STEP only reads the part and prepares the items. The path is calculated when you press **Generate toolpath**. The bottom line shows the step and the time.
 
